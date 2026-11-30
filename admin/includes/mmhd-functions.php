@@ -1058,9 +1058,11 @@ function mmhd_save_ticket_assignment_settings()
     // async email events so tickets imported while suppression is enabled
     // never notify customers after it is turned off again.
     if ($suppress_now) {
+        // Only clear fetch-triggered ticket creation emails. Unseen reply emails
+        // are triggered by agent replies (not by email fetch/import), so they
+        // must never be cleared here.
         mmhd_clear_all_scheduled_events('mmhd_send_ticket_creation_email_async');
-        mmhd_clear_all_scheduled_events('mmhd_send_unseen_reply_email');
-        mmhd_log('Metamint Helpdesk: Email sending disabled. Cleared all queued async email events.');
+        mmhd_log('Metamint Helpdesk: Import email suppression enabled. Cleared queued ticket-creation email events only.');
     }
 
     // Reschedule the cron event with the new interval
@@ -3138,6 +3140,14 @@ function mmhd_send_ticket_creation_email($post_id)
 {
     $post = get_post($post_id);
     if (!$post || $post->post_type !== 'mmhd_ticket') {
+        return;
+    }
+
+    // Suppress ticket creation confirmation only for tickets created during
+    // email fetch/import when "Do not send email on import" is enabled.
+    // Manually created tickets are never affected by this setting.
+    if (mmhd_are_emails_suppressed() && (bool) get_post_meta($post_id, 'mmhd_created_via_fetch', true)) {
+        mmhd_log("Metamint Helpdesk: Ticket creation email suppressed for import-created ticket #{$post_id}");
         return;
     }
 
