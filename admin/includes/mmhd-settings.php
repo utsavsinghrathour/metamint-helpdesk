@@ -702,7 +702,7 @@
                                      </span>
                                  </label>
                                  <p class="mt-1 text-xs text-gray-500">
-                                     <?php esc_html_e('Suppresses only import-related Metamint Helpdesk emails — such as new user welcome emails created while importing existing conversations. Regular emails like ticket creation confirmations, reply and close notifications, and password resets will still be sent.', 'metamint-helpdesk'); ?>
+                                     <?php esc_html_e('Suppresses only emails triggered by fetching/importing emails — such as new user welcome emails and ticket creation confirmations created during import. Agent reply notifications, manually created ticket confirmations, and password resets will still be sent.', 'metamint-helpdesk'); ?>
                                  </p>
                              </div>
                          </div>

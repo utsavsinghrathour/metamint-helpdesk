@@ -891,6 +891,7 @@ function mmhd_fetch_emails()
                 // Save the dedup key immediately so a failure later in this block
                 // can never leave an orphan ticket that gets re-created on next fetch
                 add_post_meta($post_id, 'email_message_id', $message_id, true);
+                add_post_meta($post_id, 'mmhd_created_via_fetch', 1, true);
                 $existing_message_ids[] = $message_id;
 
                 // Assign the ticket to a support staff member
