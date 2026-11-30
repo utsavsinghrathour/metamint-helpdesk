@@ -186,6 +186,28 @@ if (!function_exists('mmhd_download_debug_log')) {
 }
 add_action('admin_post_mmhd_download_debug_log', 'mmhd_download_debug_log');
 
+if (!function_exists('mmhd_clear_debug_log')) {
+    function mmhd_clear_debug_log()
+    {
+        if (!current_user_can('mmhd_access_dashboard')) {
+            wp_die(esc_html__('You do not have sufficient permissions to clear the debug log.', 'metamint-helpdesk'));
+        }
+
+        check_admin_referer('mmhd_clear_debug_log', 'mmhd_debug_log_nonce');
+
+        $log_path = mmhd_get_debug_log_path();
+        if (file_exists($log_path) && is_writable($log_path)) {
+            if (file_put_contents($log_path, '') !== false) {
+                mmhd_log('Metamint Helpdesk: Debug log cleared by user.');
+            }
+        }
+
+        wp_safe_redirect(admin_url('admin.php?page=mmhd-debug-log&cleared=1'));
+        exit;
+    }
+}
+add_action('admin_post_mmhd_clear_debug_log', 'mmhd_clear_debug_log');
+
 if (!function_exists('mmhd_debug_log_page_callback')) {
     function mmhd_debug_log_page_callback()
     {
@@ -207,9 +229,21 @@ if (!function_exists('mmhd_debug_log_page_callback')) {
             'mmhd_download_debug_log',
             'mmhd_debug_log_nonce'
         );
+        $debug_log_clear_url = wp_nonce_url(
+            admin_url('admin-post.php?action=mmhd_clear_debug_log'),
+            'mmhd_clear_debug_log',
+            'mmhd_debug_log_nonce'
+        );
 
         echo '<div class="wrap">';
         echo '<h1>' . esc_html__('Metamint Helpdesk Debug Log', 'metamint-helpdesk') . '</h1>';
+
+        if (isset($_GET['cleared']) && $_GET['cleared'] === '1') {
+            echo '<div class="notice notice-success is-dismissible"><p>'
+                . esc_html__('Debug log has been cleared.', 'metamint-helpdesk') .
+                '</p></div>';
+        }
+
         echo '<p>' . esc_html__('This view shows only the last 30 days of logs. Anything older is automatically deleted.', 'metamint-helpdesk') . '</p>';
 
         if ($debug_log_exists) {
@@ -223,6 +257,7 @@ if (!function_exists('mmhd_debug_log_page_callback')) {
             echo '</p>';
 
             echo '<p><a href="' . esc_url($debug_log_download_url) . '" class="button button-primary">' . esc_html__('Download Last 30 Days', 'metamint-helpdesk') . '</a></p>';
+            echo '<p><a href="' . esc_url($debug_log_clear_url) . '" class="button">' . esc_html__('Clear Log', 'metamint-helpdesk') . '</a></p>';
 
             echo '<textarea readonly style="width:100%;min-height:520px;font-family:monospace;line-height:1.4;">'
                 . esc_textarea(implode("\n", $debug_log_lines)) .

@@ -2548,7 +2548,6 @@ function mmhd_send_unseen_reply_email($comment_id)
     $reply_author_name = trim((string) $comment->comment_author);
 
     $ticket_title = get_the_title($ticket_id);
-    $reply_plain = trim(wp_strip_all_tags($comment->comment_content));
     $subject = 'You have a new reply on your conversation:# ' . $ticket_id;
 
     $ticket_link = mmhd_build_ticket_deeplink($ticket_id);
@@ -2567,14 +2566,15 @@ function mmhd_send_unseen_reply_email($comment_id)
 
     $theme_color = function_exists('mmhd_get_email_theme_color') ? mmhd_get_email_theme_color() : '#000000';
 
-    // Show the full reply (not an excerpt) in a barely-noticeable light grey box
-    $reply_html = wp_kses_post(wpautop($reply_plain));
+    // Show the full reply (not an excerpt) in a barely-noticeable light grey box.
+    // Use the raw comment content (not wp_strip_all_tags) so <br> tags and inline
+    // styles from the editor are preserved. Sanitize with wp_kses_post for safety.
+    $reply_html = wp_kses_post($comment->comment_content);
 
     $message = "<p><strong>" . esc_html($reply_author_name) . "</strong> replied:</p>";
     $message .= '<div style="background-color:#f5f5f5;padding:16px;border-radius:6px;margin:16px 0;">' . $reply_html . '</div>';
-    $message .= '<p><strong>You can either directly reply to this email, or you can “View Conversation” on our dashboard.</strong></p>';
-    $message .= '<p><a href="' . esc_url($ticket_link) . '" style="display:inline-block;padding:12px 18px;background-color:' . esc_attr($theme_color) . ';color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600;">View Conversation</a></p>';
-    $message .= '<p>If the button above doesn\'t work, please use this link: <a href="' . esc_url($ticket_link) . '">' . esc_html($ticket_link) . '</a></p>';
+    $message .= '<p><strong>You can either directly reply to this email, or you can <a href="' . esc_url($ticket_link) . '">View Conversation</a> on our dashboard.</strong></p>';
+    $message .= '<p>If the link above doesn\'t work, please use this link: <a href="' . esc_url($ticket_link) . '">' . esc_html($ticket_link) . '</a></p>';
     $message .= '<img src="' . esc_url($tracking_url) . '" width="1" height="1" alt="" style="display:block;border:0;outline:none;text-decoration:none;" />';
 
     $mail_failed_message = '';
