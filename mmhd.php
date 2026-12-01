@@ -3,12 +3,12 @@
 /**
  * Plugin Name: Metamint Helpdesk
  * Plugin URI: https://metamintapps.com/
- * Description: A support ticket and FAQ system.
+ * Description: A simple and lightweight live chat, AI Bot and customer support solution for WordPress websites.
  * Version: 2.1.1
  * Requires at least: 6.6
  * Requires PHP: 7.4
- * Author: Code Pixelz Media
- * Author URI: https://codepixelzmedia.com
+ * Author: Metamint Apps
+ * Author URI: https://metamintapps.com
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: metamint-helpdesk
