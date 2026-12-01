@@ -1,5 +1,5 @@
 === Metamint Helpdesk ===
-Contributors: codepixelzmedia, utsavsinghrathour
+Contributors: codepixelzmedia, utsavsinghrathour , metamintapps
 Tags: support, helpdesk, customer-support, faq, live chat
 Requires at least: 6.6
 Tested up to: 7.1
@@ -15,6 +15,9 @@ Self-hosted support tickets, live chat, and a knowledge base for WordPress — w
 **Metamint Helpdesk** turns your WordPress dashboard into a fast, self-hosted customer support hub, live chat widget, and ticket management system—with **no per-agent fees**, no external SaaS lock-in, and complete ownership of your customer data.
 
 Built for agencies, WooCommerce stores, SaaS founders, and service businesses, Metamint Helpdesk gives your support team everything needed to organize, assign, and resolve customer inquiries directly inside WordPress.
+
+
+https://www.youtube.com/watch?v=4yIB08uT6hM
 
 ### Why Choose Metamint Helpdesk?
 
@@ -44,6 +47,8 @@ Need omnichannel messaging, AI automation, or eCommerce integrations? Extend the
 * **Email Piping (IMAP/SMTP) & Multi-Inbox:** Automatically convert incoming support emails into tickets across multiple support addresses.
 * **Canned Replies, Ratings & Lead Reports:** Speed up responses with saved templates, collect CSAT ratings, and track team resolution metrics.
 * **Zapier & Webhook Automation:** Connect helpdesk events to thousands of external workflows.
+
+https://www.youtube.com/channel/UC0xBBz321dRZMRYKpoOwGTA
 
 ### Privacy & External Services Disclosure
 
@@ -127,6 +132,21 @@ No. Unlike hosted SaaS helpdesks, Metamint Helpdesk lets you assign as many Word
 = How do I connect AI replies, Slack, or WhatsApp? =
 
 Those integrations are provided as optional Pro Addons. Once enabled, you enter your own API keys (such as OpenAI, Gemini, Slack, or WhatsApp Business API) directly inside your WordPress settings with encrypted credential storage.
+
+== Screenshots ==
+
+
+1. Setup Wizard
+2. Setup Wizard Page 2
+3. Addons 
+4. Metamint Helpdesk setup and ready
+5. Dashboard
+6. Conversations
+7. Email Templates
+8. Email Piping
+9. IMAP and SMTP connections
+10. FAQ on chat
+11. Live Chat
 
 == Changelog ==
 
