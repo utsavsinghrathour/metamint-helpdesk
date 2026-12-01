@@ -80,9 +80,9 @@ jobs:
           # Update constant
           sed -i "s/define('MMHD_VERSION', '.*')/define('MMHD_VERSION', '$VERSION')/" "$FILE"
 
-          # Update Stable tag in readme.md
-          if [ -f "readme.md" ]; then
-            sed -i "s/^Stable tag: .*/Stable tag: $VERSION/" readme.md
+          # Update Stable tag in readme.txt
+          if [ -f "readme.txt" ]; then
+            sed -i "s/^Stable tag: .*/Stable tag: $VERSION/" readme.txt
           fi
 
       - name: Create full plugin zip
