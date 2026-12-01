@@ -1,6 +1,6 @@
 === Metamint Helpdesk ===
 Contributors: codepixelzmedia, utsavsinghrathour
-Tags: support, tickets, helpdesk, customer-support, faq, live chat, knowledge base
+Tags: support, helpdesk, customer-support, faq, live chat
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
