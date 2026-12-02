@@ -2548,7 +2548,7 @@ function mmhd_send_unseen_reply_email($comment_id)
     $reply_author_name = trim((string) $comment->comment_author);
 
     $ticket_title = get_the_title($ticket_id);
-    $subject = 'You have a new reply on your conversation:# ' . $ticket_id;
+    $subject = 'You have a new reply on your conversation: #' . $ticket_id;
 
     $ticket_link = mmhd_build_ticket_deeplink($ticket_id);
 
