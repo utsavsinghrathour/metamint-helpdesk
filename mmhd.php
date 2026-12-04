@@ -565,11 +565,20 @@ function mmhd_enqueue_scripts()
             'mmhd-react-script',
             MMHD_PLUGIN_URL . 'public/build/index.js',
             array_merge(array('jquery'), $asset_file['dependencies']),
-            MMHD_VERSION,
+            $asset_file['version'],
             true
         );
 
         $deep_link_ticket_id = mmhd_get_requested_ticket_id_from_query();
+
+        // The policy view renders its own "Privacy Policy" heading. Strip a
+        // matching heading from the saved content so it is not shown twice.
+        $privacy_policy_html = wpautop(wp_kses_post(get_option('mmhd_privacy_policy', '')));
+        $privacy_policy_html = preg_replace(
+            '/^\s*<h([1-3])[^>]*>\s*Privacy\s+Policy\s*<\/h\1>\s*/i',
+            '',
+            $privacy_policy_html
+        );
 
         // Pass image URL (logo only for now)
         $image_urls = [
@@ -586,6 +595,7 @@ function mmhd_enqueue_scripts()
                 'chatHeading' => get_option('mmhd_chat_heading', 'Have Questions?'),
                 'welcomeMessage' => get_option('mmhd_welcome_message', 'Have any questions or need a quote? Leave us a message.'),
                 'ticketIntroMessage' => get_option('mmhd_ticket_intro_message', 'If you are interested in working with us, take a step towards discovering exciting opportunities by reaching out to us. We look forward to talking with you soon!'),
+                'privacyPolicy' => $privacy_policy_html,
                 'deepLinkTicketId' => $deep_link_ticket_id,
                 'currentUserAvatar' => is_user_logged_in() ? esc_url(mmhd_get_avatar_url(get_current_user_id(), 32)) : '',
                 // Bot configuration for avatar/title used in ticket/chat rendering

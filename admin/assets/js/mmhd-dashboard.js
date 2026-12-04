@@ -3747,6 +3747,10 @@ jQuery(document).ready(function ($) {
       $form.find("#ticket_intro_message").val(),
     );
     formData.append(
+      "settings[privacy_policy]",
+      $form.find("#privacy_policy").val(),
+    );
+    formData.append(
       "settings[enable_chat]",
       $form.find("#enable_chat").is(":checked") ? "1" : "0",
     );

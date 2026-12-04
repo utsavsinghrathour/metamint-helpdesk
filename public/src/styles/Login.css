@@ -20,6 +20,89 @@
 .login-container button {
   cursor: pointer;
 }
+.mmhd-privacy-agree-wrap {
+  margin-top: 18px;
+}
+.mmhd-privacy-agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #374151;
+  cursor: pointer;
+}
+.mmhd-privacy-agree input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--mmhd-theme-color);
+  cursor: pointer;
+}
+.mmhd-privacy-link {
+  color: var(--mmhd-theme-color);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.mmhd-privacy-link:hover {
+  text-decoration: none;
+}
+.mmhd-privacy-error {
+  margin: 6px 0 0 24px;
+  font-size: 12px;
+  color: #b91c1c;
+}
+.mmhd-privacy-policy-view {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+.mmhd-privacy-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mmhd-theme-color);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mmhd-privacy-policy-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 16px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #374151;
+}
+.mmhd-privacy-policy-content p {
+  margin: 0 0 10px;
+}
+.mmhd-privacy-policy-content ul,
+.mmhd-privacy-policy-content ol {
+  margin: 0 0 10px 18px;
+  padding: 0;
+}
+.mmhd-privacy-policy-content a {
+  color: var(--mmhd-theme-color);
+  text-decoration: underline;
+}
+.mmhd-privacy-policy-empty {
+  margin-top: 16px;
+  font-size: 13px;
+  color: #6b7280;
+  text-align: center;
+}
 .mmhd-search-header.login-wrap {
   padding: 10px;
   max-height: 60px;

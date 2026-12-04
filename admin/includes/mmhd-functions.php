@@ -875,7 +875,7 @@ function mmhd_save_basic_settings()
 
     // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per-key in loop below
     $settings = wp_unslash($_POST['settings']);
-    $valid_settings = ['site_name', 'admin_email', 'theme_color', 'default_ticket_category', 'chat_heading', 'welcome_message', 'ticket_intro_message', 'enable_chat', 'show_credits'];
+    $valid_settings = ['site_name', 'admin_email', 'theme_color', 'default_ticket_category', 'chat_heading', 'welcome_message', 'ticket_intro_message', 'privacy_policy', 'enable_chat', 'show_credits'];
     $image_fields = [
         'popover_icon' => 'mmhd_popover_icon',
         'popover_top_icon' => 'mmhd_popover_top_icon',
@@ -925,6 +925,8 @@ function mmhd_save_basic_settings()
             $sanitized_settings[$key] = sanitize_textarea_field($settings[$key]);
         } elseif ($key === 'welcome_message') {
             $sanitized_settings[$key] = sanitize_textarea_field($settings[$key]);
+        } elseif ($key === 'privacy_policy') {
+            $sanitized_settings[$key] = wp_kses_post($settings[$key]);
         } elseif ($key === 'enable_chat') {
             $sanitized_settings[$key] = $settings[$key] === '1' ? '1' : '0';
         } elseif ($key === 'show_credits') {

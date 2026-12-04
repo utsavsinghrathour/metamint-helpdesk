@@ -290,6 +290,28 @@
                                  </div>
                              </div>
                          </section>
+
+                         <section class="border border-gray-200 rounded-xl bg-gray-50 p-6">
+                             <div class="mb-5">
+                                 <h4 class="text-base font-semibold text-gray-900">
+                                     <?php esc_html_e('Privacy Policy', 'metamint-helpdesk'); ?></h4>
+                                 <p class="text-sm text-gray-500">
+                                     <?php esc_html_e('This policy is shown when a visitor opens the Privacy Policy link from the login and signup screen.', 'metamint-helpdesk'); ?>
+                                 </p>
+                             </div>
+                             <div class="grid grid-cols-1 gap-6">
+                                 <div>
+                                     <label for="privacy_policy"
+                                         class="block text-sm font-medium text-gray-700"><?php esc_html_e('Privacy Policy Content', 'metamint-helpdesk'); ?></label>
+                                     <textarea name="privacy_policy" id="privacy_policy" rows="10"
+                                         class="styled-input mt-1 block w-full border-gray-300 rounded-md shadow-sm"
+                                         placeholder="<?php esc_attr_e('Paste or write your privacy policy here.', 'metamint-helpdesk'); ?>"><?php echo esc_textarea(get_option('mmhd_privacy_policy', '')); ?></textarea>
+                                     <p class="mt-2 text-sm text-gray-500">
+                                         <?php esc_html_e('Plain text and basic HTML are supported. Leave empty until the policy is ready; the widget shows a placeholder in the meantime.', 'metamint-helpdesk'); ?>
+                                     </p>
+                                 </div>
+                             </div>
+                         </section>
                      </div>
                      <!-- <hr class="my-6 border-gray-200"> -->
                      <button type="button" id="save-basic-settings"
