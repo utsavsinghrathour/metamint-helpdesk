@@ -303,11 +303,29 @@
                                  <div>
                                      <label for="privacy_policy"
                                          class="block text-sm font-medium text-gray-700"><?php esc_html_e('Privacy Policy Content', 'metamint-helpdesk'); ?></label>
-                                     <textarea name="privacy_policy" id="privacy_policy" rows="10"
-                                         class="styled-input mt-1 block w-full border-gray-300 rounded-md shadow-sm"
-                                         placeholder="<?php esc_attr_e('Paste or write your privacy policy here.', 'metamint-helpdesk'); ?>"><?php echo esc_textarea(get_option('mmhd_privacy_policy', '')); ?></textarea>
+                                     <div class="mmhd-privacy-editor mt-1">
+                                         <?php
+                                            wp_editor(
+                                                get_option('mmhd_privacy_policy', ''),
+                                                'privacy_policy',
+                                                array(
+                                                    'textarea_name' => 'privacy_policy',
+                                                    'textarea_rows' => 14,
+                                                    'media_buttons' => false,
+                                                    'quicktags'     => true,
+                                                    'tinymce'       => array(
+                                                        'toolbar1'      => 'formatselect,bold,italic,bullist,numlist,blockquote,link,unlink,undo,redo',
+                                                        'toolbar2'      => '',
+                                                        'block_formats' => 'Paragraph=p;Heading 2=h2;Heading 3=h3;Heading 4=h4',
+                                                        'height'        => 320,
+                                                        'placeholder'   => __('Paste or write your privacy policy here.', 'metamint-helpdesk'),
+                                                    ),
+                                                )
+                                            );
+                                            ?>
+                                     </div>
                                      <p class="mt-2 text-sm text-gray-500">
-                                         <?php esc_html_e('Plain text and basic HTML are supported. Leave empty until the policy is ready; the widget shows a placeholder in the meantime.', 'metamint-helpdesk'); ?>
+                                         <?php esc_html_e('Use the Visual tab to format the policy with bold, italic, lists, and links. The Text/Code tab accepts basic HTML. Leave empty until the policy is ready; the widget shows a placeholder in the meantime.', 'metamint-helpdesk'); ?>
                                      </p>
                                  </div>
                              </div>

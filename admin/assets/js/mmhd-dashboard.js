@@ -2988,6 +2988,17 @@ function showSettingsTab(tabName) {
   document.getElementById(tabName + "-tab").classList.remove("hidden");
 
   currentSettingsTab = tabName;
+
+  // The privacy policy editor can be initialized while its tab is hidden.
+  // Repaint it once Basic Settings is visible so TinyMCE measures correctly.
+  if (tabName === "basic" && window.tinymce) {
+    const privacyEditor = window.tinymce.get("privacy_policy");
+    if (privacyEditor) {
+      window.setTimeout(function () {
+        privacyEditor.execCommand("mceRepaint");
+      }, 50);
+    }
+  }
 }
 
 function saveSettings() {
@@ -3718,6 +3729,15 @@ jQuery(document).ready(function ($) {
     const $form = $("#mmhd-basic-settings-form");
     const $button = $(this);
     const formData = new FormData();
+
+    // TinyMCE keeps its content in an iframe. Sync it back to the hidden
+    // textarea before reading values, but only while Visual mode is active so
+    // edits made in the Text/Code tab are not overwritten by stale content.
+    const privacyEditor =
+      window.tinymce && window.tinymce.get("privacy_policy");
+    if (privacyEditor && !privacyEditor.isHidden()) {
+      privacyEditor.save();
+    }
 
     // Append basic settings
     formData.append("action", "mmhd_save_basic_settings");
