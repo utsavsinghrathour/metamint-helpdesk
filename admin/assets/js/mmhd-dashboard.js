@@ -104,6 +104,15 @@ window.addEventListener("touchstart", mmhdUnlockAudio);
 // 30s auto-refresh) so an older response can never overwrite newer data.
 let dashboardLoadSeq = 0;
 
+// Registry for custom table renderers keyed by dashboard filter. Addons can
+// register renderers for custom filters (e.g. "temporary_bot") via:
+//   window.mmhdDashboardRenderers['temporary_bot'] = {
+//     header: (showAssigneeColumn) => '<th>...</th>',
+//     row: (tableBody, tickets) => { ... },
+//     empty: (tableBody) => '<tr>...</tr>',
+//   };
+window.mmhdDashboardRenderers = window.mmhdDashboardRenderers || {};
+
 function loadDashboardTickets() {
   const tableBody = document.getElementById("dashboard-tickets-table");
   if (!tableBody) return Promise.resolve([]);
@@ -233,6 +242,21 @@ function renderDashboardTable(filteredTickets) {
   const tableBody = document.getElementById("dashboard-tickets-table");
   if (!tableBody) return;
 
+  // Let registered addon renderers handle custom filters (e.g. temporary_bot).
+  const renderer = window.mmhdDashboardRenderers?.[currentDashboardFilter];
+  if (renderer) {
+    if (renderer.render) {
+      renderer.render(tableBody, filteredTickets);
+    } else if (renderer.row) {
+      if (filteredTickets.length === 0 && renderer.empty) {
+        renderer.empty(tableBody);
+      } else {
+        renderer.row(tableBody, filteredTickets);
+      }
+    }
+    return;
+  }
+
   // Check if we need to show assignee column
   const showAssigneeColumn =
     currentDashboardFilter === "open_conversation" ||
@@ -247,13 +271,24 @@ function renderDashboardTable(filteredTickets) {
           showAssigneeColumn ? 8 : 7
         }" class="px-6 py-4 text-center text-gray-500">No tickets found for this filter.</td></tr>`
       : pageTickets
-          .map(
-            (ticket) => `
-            <tr class="table-row cursor-pointer" data-ticketid="${ticket.id}">
+          .map((ticket) => {
+            const isTemporary = Boolean(ticket.is_temporary);
+            return `
+            <tr class="table-row cursor-pointer" data-ticketid="${ticket.id}"${
+              isTemporary
+                ? ` data-temporary="1" data-conversationid="${
+                    ticket.conversation_id || ticket.id
+                  }"`
+                : ""
+            }>
               <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">#${
-                  ticket.id
-                } <span class="${getBlinkingClass(ticket)}"></span></div>
+                <div class="text-sm font-medium text-gray-900">${
+                  isTemporary
+                    ? '<i class="fas fa-robot" style="color:#0d9488;margin-right:4px;" aria-hidden="true"></i>'
+                    : ""
+                }#${ticket.id} <span class="${getBlinkingClass(
+                  ticket,
+                )}"></span></div>
                 <div class="text-sm text-gray-500 truncate max-w-xs">${escapeHTML(
                   decodeHTML(ticket.title).slice(0, 20),
                 )}</div>
@@ -302,25 +337,34 @@ function renderDashboardTable(filteredTickets) {
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="text-sm font-medium text-gray-900">${escapeHTML(
-                  ticket.source,
+                  ticket.source_label || ticket.source,
                 )}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <span class="status-badge ${getStatusClass(
-                  ticket.status,
-                )} editable-status inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                ${
+                  isTemporary
+                    ? `<span class="status-badge status-temporary">${escapeHTML(
+                        ticket.status_label || "Temporary",
+                      )}</span>`
+                    : `<span class="status-badge ${getStatusClass(
+                        ticket.status,
+                      )} editable-status inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
                   title="Click to choose"
                   onclick="event.stopPropagation(); editStatus(${
                     ticket.id
                   }, this)">
                   ${escapeHTML(ticket.status.replace("-", " "))}
                   <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
-                </span>
+                </span>`
+                }
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <span class="status-badge ${getPriorityClass(
-                  ticket.priority,
-                )} editable-priority inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                ${
+                  isTemporary
+                    ? `<span class="status-badge" style="background-color:#f1f5f9;color:#64748b;">N/A</span>`
+                    : `<span class="status-badge ${getPriorityClass(
+                        ticket.priority,
+                      )} editable-priority inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
                   style="background-color: ${
                     typeof mmhdPriorityColors !== "undefined" &&
                     mmhdPriorityColors[ticket.priority]
@@ -333,7 +377,8 @@ function renderDashboardTable(filteredTickets) {
                   }, this)">
                   ${escapeHTML(ticket.priority)}
                   <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
-                </span>
+                </span>`
+                }
               </td>
               ${
                 showAssigneeColumn
@@ -345,27 +390,42 @@ function renderDashboardTable(filteredTickets) {
                   : ""
               }
             </tr>
-          `,
-          )
+          `;
+          })
           .join("");
 
-  // Add event delegation for row clicks
+  // Add event delegation for row clicks (bound once per table).
+  if (tableBody.dataset.mmhdClickBound === "1") return;
+  tableBody.dataset.mmhdClickBound = "1";
+
   tableBody.addEventListener("click", function (event) {
     if (
       event.target.closest(
-        ".editable-status, .editable-priority, .editable-assignee, .inline-ticket-editor",
+        ".editable-status, .editable-priority, .editable-assignee, .inline-ticket-editor, .mmhd-temp-actions",
       )
     ) {
       return;
     }
     const row = event.target.closest("tr.table-row");
-    if (row) {
-      const ticketId = parseInt(row.dataset.ticketid, 10);
-      if (ticketId) {
-        viewTicket(ticketId);
-      } else {
-        console.error("No ticket ID found for row:", row);
-      }
+    if (!row) return;
+
+    if (row.dataset.temporary === "1") {
+      const conversationId =
+        row.dataset.conversationid || row.dataset.ticketid;
+      const baseUrl =
+        (window.mmhdAjax && mmhdAjax.temporary_tickets_url) ||
+        "admin.php?page=mmhd-temporary-tickets";
+      const url = new URL(baseUrl, window.location.href);
+      url.searchParams.set("conversation", conversationId);
+      window.location.href = url.toString();
+      return;
+    }
+
+    const ticketId = parseInt(row.dataset.ticketid, 10);
+    if (ticketId) {
+      viewTicket(ticketId);
+    } else {
+      console.error("No ticket ID found for row:", row);
     }
   });
 }
@@ -903,6 +963,7 @@ function updateDashboardCounters(data) {
   updateDashboardSparklines(data.trends);
 
   const countValues = {
+    "dashboard-count-temporary-bot": counts.temporary,
     "dashboard-count-my-conversation": counts.my,
     "dashboard-count-unassigned-conversation": counts.unassigned,
     "dashboard-count-open-conversation": counts.open,
@@ -1007,6 +1068,13 @@ function updateTableHeader(showAssigneeColumn) {
     .querySelector("thead tr");
 
   if (!tableHeader) return;
+
+  // Let registered addon renderers handle custom filters (e.g. temporary_bot).
+  const renderer = window.mmhdDashboardRenderers?.[currentDashboardFilter];
+  if (renderer && renderer.header) {
+    tableHeader.innerHTML = renderer.header(showAssigneeColumn);
+    return;
+  }
 
   // Define the standard headers
   const standardHeaders = [
@@ -1762,7 +1830,10 @@ let currentTicket = null;
 let currentTicketTab = "replies";
 let currentSettingsTab = "basic";
 let ticketDetailOrigin = "tickets"; // Where ticket detail was opened from (dashboard | tickets)
-let currentDashboardFilter = "my_conversation"; // Default filter for dashboard
+let currentDashboardFilter =
+  (typeof mmhdAjax !== "undefined" && mmhdAjax.pre_ticket_enabled
+    ? "temporary_bot"
+    : "my_conversation"); // Default filter for dashboard
 let dashboardCurrentPage = 1;
 let dashboardTotalItems = 0; // Total items in the current filter (server-computed)
 const dashboardItemsPerPage = 10;
@@ -1783,7 +1854,10 @@ document.addEventListener("DOMContentLoaded", function () {
   const tab = params.get("tab") || "dashboard";
 
   const urlFilter = params.get("filter");
+  const preTicketEnabled =
+    typeof mmhdAjax !== "undefined" && Boolean(mmhdAjax.pre_ticket_enabled);
   const validFilters = [
+    ...(preTicketEnabled ? ["temporary_bot"] : []),
     "my_conversation",
     "unassigned_conversation",
     "open_conversation",
@@ -2217,9 +2291,12 @@ function filterDashboardTickets(filterType) {
   document.querySelectorAll(".dashboard-filter-btn").forEach((btn) => {
     btn.classList.remove("active");
   });
-  document
-    .querySelector(`[data-filter="${filterType}"]`)
-    .classList.add("active");
+  const targetButton = document.querySelector(
+    `.dashboard-filter-btn[data-filter="${filterType}"]`,
+  );
+  if (targetButton) {
+    targetButton.classList.add("active");
+  }
 
   currentDashboardFilter = filterType;
   dashboardCurrentPage = 1;
@@ -5888,6 +5965,7 @@ showPage = function (pageName, fromClick = false) {
   originalShowPage(pageName, fromClick);
   if (pageName === "dashboard") {
     if (
+      currentDashboardFilter === "temporary_bot" ||
       currentDashboardFilter === "my_conversation" ||
       currentDashboardFilter === "unassigned_conversation"
     ) {

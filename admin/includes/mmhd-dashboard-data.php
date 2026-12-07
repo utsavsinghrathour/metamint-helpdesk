@@ -448,6 +448,251 @@ function mmhd_get_dashboard_summary($user_id = 0)
 }
 
 /**
+ * Whether the temporary AI conversation queue is available for the dashboard.
+ *
+ * The pre-ticket feature lives in the AI Bot addon, so the main plugin can
+ * only show its filter when the addon exposes the toggle.
+ *
+ * @return bool
+ */
+function mmhd_dashboard_pre_ticket_enabled()
+{
+    return function_exists('mmhd_bot_pre_ticket_is_enabled')
+        && mmhd_bot_pre_ticket_is_enabled()
+        && function_exists('mmhd_bot_pre_ticket_conversations_table');
+}
+
+/**
+ * Whether the temporary conversations table exists for this site.
+ *
+ * @return bool
+ */
+function mmhd_dashboard_temporary_table_exists()
+{
+    static $exists = null;
+
+    if ($exists !== null) {
+        return $exists;
+    }
+
+    if (!function_exists('mmhd_bot_pre_ticket_conversations_table')) {
+        $exists = false;
+
+        return $exists;
+    }
+
+    global $wpdb;
+
+    $table = mmhd_bot_pre_ticket_conversations_table();
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+    $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
+    $exists = ($found === $table);
+
+    return $exists;
+}
+
+/**
+ * Count temporary conversations waiting for a takeover.
+ *
+ * @return int
+ */
+function mmhd_dashboard_temporary_ticket_count()
+{
+    if (!mmhd_dashboard_pre_ticket_enabled() || !mmhd_dashboard_temporary_table_exists()) {
+        return 0;
+    }
+
+    global $wpdb;
+
+    $table = mmhd_bot_pre_ticket_conversations_table();
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+    return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table} WHERE status IN ('active', 'promoting')");
+}
+
+/**
+ * Build one page of temporary conversations shaped like dashboard tickets.
+ *
+ * @param int $page     Page number (1-based).
+ * @param int $per_page Conversations per page.
+ * @return array{tickets: array, total: int, page: int}
+ */
+function mmhd_get_temporary_dashboard_tickets($page = 1, $per_page = 10)
+{
+    $result = [
+        'tickets' => [],
+        'total'   => 0,
+        'page'    => max(1, (int) $page),
+    ];
+
+    if (!mmhd_dashboard_pre_ticket_enabled() || !mmhd_dashboard_temporary_table_exists()) {
+        return $result;
+    }
+
+    global $wpdb;
+
+    $page = max(1, (int) $page);
+    $per_page = max(1, min(50, (int) $per_page));
+    $table = mmhd_bot_pre_ticket_conversations_table();
+
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+    $total = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table} WHERE status IN ('active', 'promoting')");
+    $total_pages = max(1, (int) ceil($total / $per_page));
+    $page = min($page, $total_pages);
+    $offset = ($page - 1) * $per_page;
+
+    // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+    $rows = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT * FROM {$table}
+             WHERE status IN ('active', 'promoting')
+             ORDER BY last_message_at DESC, id DESC
+             LIMIT %d OFFSET %d",
+            $per_page,
+            $offset
+        ),
+        ARRAY_A
+    );
+    // phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+    $rows = is_array($rows) ? $rows : [];
+    if (empty($rows)) {
+        $result['total'] = $total;
+        $result['page'] = $page;
+
+        return $result;
+    }
+
+    $conversation_ids = array_map('absint', wp_list_pluck($rows, 'id'));
+    $messages_by_conversation = [];
+
+    // One bulk query for every message on this page (the page is capped at 50).
+    if (function_exists('mmhd_bot_pre_ticket_messages_table')) {
+        $messages_table = mmhd_bot_pre_ticket_messages_table();
+        $placeholders = implode(',', array_fill(0, count($conversation_ids), '%d'));
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
+        $message_rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT conversation_id, role, content, created_at
+                 FROM {$messages_table}
+                 WHERE conversation_id IN ({$placeholders})
+                 ORDER BY id ASC",
+                ...$conversation_ids
+            ),
+            ARRAY_A
+        );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
+
+        foreach ((array) $message_rows as $message) {
+            $conversation_id = (int) $message['conversation_id'];
+            $messages_by_conversation[$conversation_id][] = $message;
+        }
+    }
+
+    $bot_name = function_exists('mmhd_bot_pre_ticket_bot_name')
+        ? mmhd_bot_pre_ticket_bot_name()
+        : __('AI Assistant', 'metamint-helpdesk');
+    $bot_avatar_url = trim((string) get_option('mmhd_bot_profile_image', ''));
+
+    $tickets = [];
+    foreach ($rows as $row) {
+        $conversation_id = (int) $row['id'];
+        $messages = isset($messages_by_conversation[$conversation_id])
+            ? $messages_by_conversation[$conversation_id]
+            : [];
+        $user = get_userdata((int) $row['user_id']);
+
+        $customer_name = $user
+            ? ($user->display_name ?: $user->user_login)
+            : sprintf(
+                /* translators: %d: user id. */
+                __('Deleted user #%d', 'metamint-helpdesk'),
+                (int) $row['user_id']
+            );
+        $customer_email = $user ? $user->user_email : '';
+
+        $title = function_exists('mmhd_bot_pre_ticket_build_title')
+            ? mmhd_bot_pre_ticket_build_title($messages)
+            : __('Temporary conversation', 'metamint-helpdesk');
+
+        $last_message = !empty($messages) ? $messages[count($messages) - 1] : null;
+        $last_role = $last_message && isset($last_message['role']) ? (string) $last_message['role'] : 'assistant';
+        $last_author = $last_role === 'user' ? $customer_name : $bot_name;
+        $last_created = $last_message && !empty($last_message['created_at'])
+            ? $last_message['created_at']
+            : $row['last_message_at'];
+        $last_timestamp = !empty($last_created)
+            ? gmdate('c', strtotime($last_created . ' UTC'))
+            : current_time('c');
+
+        $replies = [];
+        if ($last_message) {
+            $replies[] = [
+                'id'          => 0,
+                'author'      => $last_author,
+                'message'     => wp_strip_all_tags((string) $last_message['content']),
+                'content'     => wp_strip_all_tags((string) $last_message['content']),
+                'date'        => $last_timestamp,
+                'timestamp'   => $last_timestamp,
+                'type'        => $last_role === 'user' ? 'customer' : 'agent',
+                'author_type' => $last_role === 'user' ? 'customer' : 'agent',
+            ];
+        }
+
+        $message_payload = [];
+        foreach ($messages as $message) {
+            $message_created = !empty($message['created_at'])
+                ? $message['created_at']
+                : $row['created_at'];
+            $message_payload[] = [
+                'role'      => $message['role'] === 'user' ? 'user' : 'assistant',
+                'content'   => (string) $message['content'],
+                'timestamp' => !empty($message_created)
+                    ? gmdate('c', strtotime($message_created . ' UTC'))
+                    : current_time('c'),
+            ];
+        }
+
+        $tickets[] = [
+            'id'              => $conversation_id,
+            'is_temporary'    => true,
+            'conversation_id' => $conversation_id,
+            'title'           => $title,
+            'customer'        => $customer_name,
+            'email'           => $customer_email,
+            'author_id'       => (int) $row['user_id'],
+            'user_location'   => '',
+            'category'        => null,
+            'source'          => 'bot',
+            'source_label'    => __('AI Bot', 'metamint-helpdesk'),
+            'source_ip'       => '',
+            'source_country'  => '',
+            'source_browser'  => '',
+            'status'          => 'temporary',
+            'status_label'    => __('Temporary', 'metamint-helpdesk'),
+            'priority'        => 'N/A',
+            'created'         => !empty($row['created_at']) ? gmdate('c', strtotime($row['created_at'] . ' UTC')) : '',
+            'updated'         => $last_timestamp,
+            'assignee'        => 'N/A',
+            'assignee_id'     => 0,
+            'replies'         => $replies,
+            'replies_count'   => count($messages),
+            'bot_name'        => $bot_name,
+            'bot_avatar_url'  => '' !== $bot_avatar_url ? esc_url_raw($bot_avatar_url) : '',
+            'customer_avatar_url' => $user ? get_avatar_url((int) $user->ID, [ 'size' => 40 ]) : '',
+            'messages'        => $message_payload,
+            'delete_nonce'    => wp_create_nonce('mmhd_bot_delete_conversation_' . $conversation_id),
+            'takeover_nonce'  => wp_create_nonce('mmhd_bot_promote_conversation_' . $conversation_id),
+        ];
+    }
+
+    $result['tickets'] = $tickets;
+    $result['total'] = $total;
+    $result['page'] = $page;
+
+    return $result;
+}
+
+/**
  * Build paginated dashboard ticket data (one page of tickets) along with
  * filter badge counts and stat card numbers. Uses bulk queries so it scales
  * to thousands of tickets without an N+1 comment/meta query per ticket.
@@ -460,6 +705,9 @@ function mmhd_get_dashboard_summary($user_id = 0)
 function mmhd_build_dashboard_tickets_payload($filter = 'my_conversation', $page = 1, $per_page = 10)
 {
     $valid_filters = ['my_conversation', 'unassigned_conversation', 'open_conversation', 'chat_conversation'];
+    if (mmhd_dashboard_pre_ticket_enabled()) {
+        $valid_filters[] = 'temporary_bot';
+    }
     $filter = in_array($filter, $valid_filters, true) ? $filter : 'my_conversation';
     $page = max(1, (int) $page);
     $per_page = max(1, min(50, (int) $per_page));
@@ -467,20 +715,32 @@ function mmhd_build_dashboard_tickets_payload($filter = 'my_conversation', $page
     $current_user = wp_get_current_user();
     $current_user_name = $current_user->display_name ?: $current_user->user_login;
 
-    $empty_payload = [
+    $light_tickets = mmhd_get_light_tickets();
+    $counters = mmhd_compute_ticket_counters($light_tickets, $current_user_name);
+    $counters['counts']['temporary'] = mmhd_dashboard_temporary_ticket_count();
+
+    $payload = [
         'tickets' => [],
-        'counts' => ['my' => 0, 'unassigned' => 0, 'open' => 0, 'chat' => 0],
-        'stats' => ['total' => 0, 'open' => 0, 'active' => 0, 'inProgress' => 0, 'closed' => 0, 'total30' => 0, 'closed30' => 0],
-        'trends' => mmhd_compute_ticket_stat_trends([]),
+        'counts' => $counters['counts'],
+        'stats' => $counters['stats'],
+        'trends' => mmhd_compute_ticket_stat_trends($light_tickets),
         'total' => 0,
         'page' => $page,
         'per_page' => $per_page,
         'current_user_name' => $current_user_name,
     ];
 
-    $light_tickets = mmhd_get_light_tickets();
+    if ($filter === 'temporary_bot') {
+        $temporary = mmhd_get_temporary_dashboard_tickets($page, $per_page);
+        $payload['tickets'] = $temporary['tickets'];
+        $payload['total'] = $temporary['total'];
+        $payload['page'] = $temporary['page'];
+
+        return $payload;
+    }
+
     if (empty($light_tickets)) {
-        return $empty_payload;
+        return $payload;
     }
 
     $filter_matches = function ($t) use ($filter, $current_user_name) {
@@ -511,18 +771,11 @@ function mmhd_build_dashboard_tickets_payload($filter = 'my_conversation', $page
         $tickets = mmhd_build_dashboard_ticket_records($page_records);
     }
 
-    $counters = mmhd_compute_ticket_counters($light_tickets, $current_user_name);
+    $payload['tickets'] = $tickets;
+    $payload['total'] = $total;
+    $payload['page'] = $page;
 
-    return [
-        'tickets' => $tickets,
-        'counts' => $counters['counts'],
-        'stats' => $counters['stats'],
-        'trends' => mmhd_compute_ticket_stat_trends($light_tickets),
-        'total' => $total,
-        'page' => $page,
-        'per_page' => $per_page,
-        'current_user_name' => $current_user_name,
-    ];
+    return $payload;
 }
 
 /**

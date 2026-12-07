@@ -995,6 +995,12 @@ CONVERSATION
 }
 
 /* Rich-text privacy policy editor */
+.mmhd-privacy-note {
+  color: #dc2626;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .mmhd-privacy-editor .wp-editor-tools {
   margin-bottom: 8px;
 }
