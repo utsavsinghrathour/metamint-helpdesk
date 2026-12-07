@@ -303,6 +303,10 @@
                                  <div>
                                      <label for="privacy_policy"
                                          class="block text-sm font-medium text-gray-700"><?php esc_html_e('Privacy Policy Content', 'metamint-helpdesk'); ?></label>
+                                     <p class="mmhd-privacy-note mt-1">
+                                         <strong><?php esc_html_e('Note for Site Owners:', 'metamint-helpdesk'); ?></strong>
+                                         <?php esc_html_e('This template is a general starting placeholder for websites using Metamint Helpdesk and does not constitute formal legal advice. Please review and update it to reflect your specific business practices and active integrations.', 'metamint-helpdesk'); ?>
+                                     </p>
                                      <div class="mmhd-privacy-editor mt-1">
                                          <?php
                                             wp_editor(
