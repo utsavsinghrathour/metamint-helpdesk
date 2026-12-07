@@ -299,6 +299,11 @@ function mmhd_enqueue_tailwind_and_styles()
         'ajax_url' => admin_url('admin-ajax.php'), // Backward compatibility
         'rest_url' => rest_url(),
         'rest_nonce' => wp_create_nonce('wp_rest'),
+        'pre_ticket_enabled' => function_exists('mmhd_dashboard_pre_ticket_enabled')
+            ? mmhd_dashboard_pre_ticket_enabled()
+            : false,
+        'temporary_tickets_url' => admin_url('admin.php?page=mmhd-temporary-tickets'),
+        'admin_post_url' => admin_url('admin-post.php'),
         'nonces' => [
             'imap_settings' => wp_create_nonce('mmhd_imap_settings_action'),
             'email_template' => wp_create_nonce('mmhd_email_template_action'),

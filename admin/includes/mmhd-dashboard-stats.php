@@ -261,7 +261,19 @@ $mmhd_stat_cards = [
         return ob_get_clean();
     }
 
-    // Get filter from query parameter or default to 'my_conversation'
+    // The temporary AI queue replaces the Active Conversations tab while the
+    // pre-ticket setting is on, and becomes the dashboard's default view.
+    $mmhd_pre_ticket_enabled = function_exists('mmhd_dashboard_pre_ticket_enabled')
+        && mmhd_dashboard_pre_ticket_enabled();
+    $mmhd_default_filter = $mmhd_pre_ticket_enabled ? 'temporary_bot' : 'my_conversation';
+    $mmhd_visible_filters = $mmhd_pre_ticket_enabled
+        ? ['temporary_bot', 'my_conversation', 'unassigned_conversation', 'chat_conversation']
+        : ['my_conversation', 'unassigned_conversation', 'open_conversation', 'chat_conversation'];
+    // The admin bar still links straight to the active queue, so honor that
+    // filter even when its tab is hidden by pre-ticket mode.
+    $mmhd_allowed_filters = array_merge($mmhd_visible_filters, ['open_conversation']);
+
+    // Get filter from query parameter or fall back to the default view.
     if (
         isset($_GET['filter'], $_GET['_wpnonce']) &&
         wp_verify_nonce(
@@ -269,9 +281,12 @@ $mmhd_stat_cards = [
             'mmhd_filter'
         )
     ) {
-        $mmhd_filter = sanitize_text_field(wp_unslash($_GET['filter']));
+        $mmhd_requested_filter = sanitize_text_field(wp_unslash($_GET['filter']));
+        $mmhd_filter = in_array($mmhd_requested_filter, $mmhd_allowed_filters, true)
+            ? $mmhd_requested_filter
+            : $mmhd_default_filter;
     } else {
-        $mmhd_filter = 'my_conversation';
+        $mmhd_filter = $mmhd_default_filter;
     }
     ?>
 
@@ -281,11 +296,15 @@ $mmhd_stat_cards = [
                 <h3 class="text-lg leading-6 font-medium text-gray-900">
                     <?php esc_html_e('Conversation Overview', 'metamint-helpdesk'); ?></h3>
                 <div class="flex space-x-2">
+                    <?php do_action('mmhd_dashboard_filters'); ?>
+
                     <button onclick="filterDashboardTickets('my_conversation')" class="dashboard-filter-btn px-3 py-1 text-sm rounded-md border <?php echo $mmhd_filter === 'my_conversation' ? 'active' : ''; ?>" data-filter="my_conversation"><?php esc_html_e('My Conversations', 'metamint-helpdesk'); ?> <span id="dashboard-count-my-conversation" class="dashboard-filter-count-badge" aria-hidden="true"></span></button>
 
                     <button onclick="filterDashboardTickets('unassigned_conversation')" class="dashboard-filter-btn px-3 py-1 text-sm rounded-md border <?php echo $mmhd_filter === 'unassigned_conversation' ? 'active' : ''; ?>" data-filter="unassigned_conversation"><?php esc_html_e('Unassigned Conversations', 'metamint-helpdesk'); ?> <span id="dashboard-count-unassigned-conversation" class="dashboard-filter-count-badge" aria-hidden="true"></span></button>
 
-                    <button onclick="filterDashboardTickets('open_conversation')" class="dashboard-filter-btn px-3 py-1 text-sm rounded-md border <?php echo $mmhd_filter === 'open_conversation' ? 'active' : ''; ?>" data-filter="open_conversation"><?php esc_html_e('Active Conversations', 'metamint-helpdesk'); ?> <span id="dashboard-count-open-conversation" class="dashboard-filter-count-badge" aria-hidden="true"></span></button>
+                    <?php if (! $mmhd_pre_ticket_enabled) : ?>
+                        <button onclick="filterDashboardTickets('open_conversation')" class="dashboard-filter-btn px-3 py-1 text-sm rounded-md border <?php echo $mmhd_filter === 'open_conversation' ? 'active' : ''; ?>" data-filter="open_conversation"><?php esc_html_e('Active Conversations', 'metamint-helpdesk'); ?> <span id="dashboard-count-open-conversation" class="dashboard-filter-count-badge" aria-hidden="true"></span></button>
+                    <?php endif; ?>
 
                     <button onclick="filterDashboardTickets('chat_conversation')" class="dashboard-filter-btn px-3 py-1 text-sm rounded-md border <?php echo $mmhd_filter === 'chat_conversation' ? 'active' : ''; ?>" data-filter="chat_conversation"><?php esc_html_e('Chat Conversations', 'metamint-helpdesk'); ?> <span id="dashboard-count-chat-conversation" class="dashboard-filter-count-badge" aria-hidden="true"></span></button>
 

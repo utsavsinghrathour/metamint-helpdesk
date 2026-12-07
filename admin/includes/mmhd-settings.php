@@ -290,6 +290,50 @@
                                  </div>
                              </div>
                          </section>
+
+                         <section class="border border-gray-200 rounded-xl bg-gray-50 p-6">
+                             <div class="mb-5">
+                                 <h4 class="text-base font-semibold text-gray-900">
+                                     <?php esc_html_e('Privacy Policy', 'metamint-helpdesk'); ?></h4>
+                                 <p class="text-sm text-gray-500">
+                                     <?php esc_html_e('This policy is shown when a visitor opens the Privacy Policy link from the login and signup screen.', 'metamint-helpdesk'); ?>
+                                 </p>
+                             </div>
+                             <div class="grid grid-cols-1 gap-6">
+                                 <div>
+                                     <label for="privacy_policy"
+                                         class="block text-sm font-medium text-gray-700"><?php esc_html_e('Privacy Policy Content', 'metamint-helpdesk'); ?></label>
+                                     <p class="mmhd-privacy-note mt-1">
+                                         <strong><?php esc_html_e('Note for Site Owners:', 'metamint-helpdesk'); ?></strong>
+                                         <?php esc_html_e('This template is a general starting placeholder for websites using Metamint Helpdesk and does not constitute formal legal advice. Please review and update it to reflect your specific business practices and active integrations.', 'metamint-helpdesk'); ?>
+                                     </p>
+                                     <div class="mmhd-privacy-editor mt-1">
+                                         <?php
+                                            wp_editor(
+                                                get_option('mmhd_privacy_policy', ''),
+                                                'privacy_policy',
+                                                array(
+                                                    'textarea_name' => 'privacy_policy',
+                                                    'textarea_rows' => 14,
+                                                    'media_buttons' => false,
+                                                    'quicktags'     => true,
+                                                    'tinymce'       => array(
+                                                        'toolbar1'      => 'formatselect,bold,italic,bullist,numlist,blockquote,link,unlink,undo,redo',
+                                                        'toolbar2'      => '',
+                                                        'block_formats' => 'Paragraph=p;Heading 2=h2;Heading 3=h3;Heading 4=h4',
+                                                        'height'        => 320,
+                                                        'placeholder'   => __('Paste or write your privacy policy here.', 'metamint-helpdesk'),
+                                                    ),
+                                                )
+                                            );
+                                            ?>
+                                     </div>
+                                     <p class="mt-2 text-sm text-gray-500">
+                                         <?php esc_html_e('Use the Visual tab to format the policy with bold, italic, lists, and links. The Text/Code tab accepts basic HTML. Leave empty until the policy is ready; the widget shows a placeholder in the meantime.', 'metamint-helpdesk'); ?>
+                                     </p>
+                                 </div>
+                             </div>
+                         </section>
                      </div>
                      <!-- <hr class="my-6 border-gray-200"> -->
                      <button type="button" id="save-basic-settings"
