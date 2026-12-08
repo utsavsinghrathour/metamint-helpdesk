@@ -665,7 +665,12 @@ function mmhd_replace_template_tags($template, $ticket_id)
     $author = get_userdata($author_id);
     $author_name = $author ? $author->display_name : 'Customer';
 
-    $ticket_link = get_permalink($ticket_id);
+    // Ticket permalinks are intentionally unavailable to the public; link to the
+    // authenticated customer dashboard ticket detail instead.
+    $ticket_link = add_query_arg(
+        array('mmhd_page' => 'my-tickets', 'tid' => $ticket_id),
+        mmhd_get_support_page_url()
+    );
     $ticket_title = get_the_title($ticket_id);
     $ticket_status = get_post_status($ticket_id);
 

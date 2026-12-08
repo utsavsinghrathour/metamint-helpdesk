@@ -37,15 +37,19 @@ function mmhd_register_ticket_post_type()
 
     $ticket_args = array(
         'labels'             => $ticket_labels,
-        'public'             => true,
-        'has_archive'        => true,
-        'publicly_queryable' => is_user_logged_in(), // Only logged in users can view tickets
+        // Tickets are private support data. Keep the post type out of the
+        // front end entirely; customers access their own tickets through the
+        // authenticated dashboard shortcodes instead of public permalinks.
+        'public'             => false,
+        'has_archive'        => false,
+        'publicly_queryable' => false,
+        'exclude_from_search' => true,
         'show_ui'            => true,
         'show_in_menu'       => false,
         'show_in_rest'       => true,
         // 'rest_base' => 'mmhd_tickets',
-        'query_var'          => true,
-        'rewrite'            => array('slug' => 'mmhd-tickets'),
+        'query_var'          => false,
+        'rewrite'            => false,
         'capability_type'    => 'post',
         'hierarchical'       => false,
         'menu_position'      => null,
@@ -81,12 +85,17 @@ function mmhd_register_ticket_post_type()
     );
 
     $ticket_origin_args = array(
-        'hierarchical'      => true,
-        'labels'            => $ticket_origin_labels,
-        'show_ui'           => true,
-        'show_admin_column' => true,
-        'query_var'         => true,
-        'rewrite'           => array('slug' => 'ticket-origin'),
+        'hierarchical'       => true,
+        'labels'             => $ticket_origin_labels,
+        // Internal classification only. Never expose term archives or feeds
+        // to the front end; they list ticket titles and authors.
+        'public'             => false,
+        'publicly_queryable' => false,
+        'show_ui'            => true,
+        'show_admin_column'  => true,
+        'show_in_rest'       => false,
+        'query_var'          => false,
+        'rewrite'            => false,
     );
 
     register_taxonomy('mmhd_ticket_origin', 'mmhd_ticket', $ticket_origin_args);
@@ -107,14 +116,18 @@ function mmhd_register_ticket_post_type()
     );
 
     $ticket_priority_args = array(
-        'hierarchical'      => true,
-        'labels'            => $ticket_priority_labels,
-        'publicly_queryable' => true,
-        'show_ui'           => true,
-        'show_admin_column' => true,
-        'query_var'         => true,
-        'sort'              => true,
-        'rewrite'           => array('slug' => 'ticket-priority'),
+        'hierarchical'       => true,
+        'labels'             => $ticket_priority_labels,
+        // Internal classification only. Never expose term archives or feeds
+        // to the front end; they list ticket titles and authors.
+        'public'             => false,
+        'publicly_queryable' => false,
+        'show_ui'            => true,
+        'show_admin_column'  => true,
+        'show_in_rest'       => false,
+        'query_var'          => false,
+        'sort'               => true,
+        'rewrite'            => false,
     );
 
     register_taxonomy('mmhd_ticket_priority', 'mmhd_ticket', $ticket_priority_args);
@@ -136,14 +149,18 @@ function mmhd_register_ticket_post_type()
 
 
     $ticket_category_args = array(
-        'hierarchical'      => true,
-        'labels'            => $ticket_category_labels,
-        'publicly_queryable' => true,
-        'show_ui'           => true,
-        'show_admin_column' => true,
-        'query_var'         => true,
-        'sort'              => true,
-        'rewrite'           => array('slug' => 'ticket-category'),
+        'hierarchical'       => true,
+        'labels'             => $ticket_category_labels,
+        // Internal classification only. Never expose term archives or feeds
+        // to the front end; they list ticket titles and authors.
+        'public'             => false,
+        'publicly_queryable' => false,
+        'show_ui'            => true,
+        'show_admin_column'  => true,
+        'show_in_rest'       => false,
+        'query_var'          => false,
+        'sort'               => true,
+        'rewrite'            => false,
     );
 
     register_taxonomy('mmhd_ticket_category', array('mmhd_ticket'), $ticket_category_args);
@@ -161,6 +178,94 @@ function mmhd_get_ticket_origin_label($ticket_id)
     }
 
     return $ticket_origin ?: 'Web';
+}
+
+/**
+ * Block any front-end request that could expose ticket data.
+ *
+ * Ticket taxonomies, archives, single tickets, and feeds are internal-only.
+ * This guard runs even if stale rewrite rules are still cached in the
+ * `rewrite_rules` option, so enabling the plugin on an existing site cannot
+ * leave `/ticket-category/.../` or `/ticket-priority/.../` publicly readable.
+ */
+add_action('template_redirect', 'mmhd_block_public_ticket_views', 1);
+function mmhd_block_public_ticket_views()
+{
+    if (is_admin() || wp_doing_ajax() || wp_doing_cron() || (defined('REST_REQUEST') && REST_REQUEST)) {
+        return;
+    }
+
+    $ticket_taxonomies = array(
+        'mmhd_ticket_category',
+        'mmhd_ticket_priority',
+        'mmhd_ticket_origin',
+    );
+
+    // `get_term_link()` falls back to `?taxonomy=...&term=...` once a taxonomy
+    // has no public rewrite rules. Block those URLs as well.
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    $requested_taxonomy = isset($_GET['taxonomy']) ? sanitize_key(wp_unslash($_GET['taxonomy'])) : '';
+
+    $is_ticket_query = is_tax($ticket_taxonomies)
+        || is_post_type_archive('mmhd_ticket')
+        || is_singular('mmhd_ticket')
+        || get_query_var('mmhd_ticket')
+        || get_query_var('mmhd_ticket_category')
+        || get_query_var('mmhd_ticket_priority')
+        || get_query_var('mmhd_ticket_origin')
+        || 'mmhd_ticket' === get_query_var('post_type')
+        || in_array($requested_taxonomy, $ticket_taxonomies, true);
+
+    // Also catch stale rewrite rules and feed URLs whose query vars are no
+    // longer registered after the taxonomies were made private.
+    $request_path = isset($_SERVER['REQUEST_URI'])
+        ? (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH)
+        : '';
+    $is_ticket_path = (bool) preg_match('#/(?:ticket-(?:category|priority|origin)|mmhd-tickets)(?:/|$)#', $request_path);
+
+    if (!$is_ticket_query && !$is_ticket_path) {
+        return;
+    }
+
+    global $wp_query;
+    $wp_query->set_404();
+    status_header(404);
+    nocache_headers();
+}
+
+/**
+ * Keep ticket replies out of the site-wide comments feed.
+ *
+ * The main `/comments/feed/` query joins all published posts, so ticket
+ * replies would otherwise expose ticket titles, customer addresses, and
+ * conversation content even though the ticket permalinks now 404.
+ */
+add_filter('comment_feed_where', 'mmhd_exclude_ticket_comments_from_feeds', 10, 2);
+function mmhd_exclude_ticket_comments_from_feeds($where, $query)
+{
+    global $wpdb;
+
+    $where .= " AND {$wpdb->comments}.comment_post_ID NOT IN ("
+        . "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'mmhd_ticket'"
+        . ')';
+
+    return $where;
+}
+
+/**
+ * Flush rewrite rules once after the ticket post type and taxonomies stop
+ * registering public rewrite rules. Runs on admin requests only; the
+ * template_redirect guard above protects front-end requests until then.
+ */
+add_action('admin_init', 'mmhd_maybe_flush_ticket_rewrite_rules');
+function mmhd_maybe_flush_ticket_rewrite_rules()
+{
+    if ('1' === get_option('mmhd_ticket_private_rewrite_version')) {
+        return;
+    }
+
+    flush_rewrite_rules();
+    update_option('mmhd_ticket_private_rewrite_version', '1');
 }
 
 // Meta Box for Ticket Status (Unchanged)

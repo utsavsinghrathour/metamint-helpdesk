@@ -711,7 +711,7 @@ function mmhd_frontend_dashboard_shortcode()
             <div class="mmhd-infograph">
                 <h3>Latest Reply</h3>
                 <p>Ticket: <a
-                        href="<?php echo esc_url(get_permalink($latest_reply['ticket_id'])); ?>"><?php echo esc_html(get_the_title($latest_reply['ticket_id'])); ?></a>
+                        href="<?php echo esc_url(add_query_arg(array('mmhd_page' => 'my-tickets', 'tid' => $latest_reply['ticket_id']), get_permalink())); ?>"><?php echo esc_html(get_the_title($latest_reply['ticket_id'])); ?></a>
                 </p>
                 <p><?php echo esc_html(wp_trim_words($latest_reply['note_content'], 10)); ?></p>
             </div>
