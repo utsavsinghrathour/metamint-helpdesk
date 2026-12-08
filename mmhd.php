@@ -324,6 +324,72 @@ function mmhd_seed_default_priorities()
 add_action('init', 'mmhd_seed_default_priorities', 20);
 
 /**
+ * Default privacy policy content offered to site owners as a starting point.
+ *
+ * The placeholders are filled from the site's own details at the time the
+ * policy is first created. Site owners can then edit or replace the content
+ * from Helpdesk → Settings → Basic Settings.
+ *
+ * @return string
+ */
+function mmhd_get_default_privacy_policy()
+{
+    $site_url    = untrailingslashit(home_url('/'));
+    $admin_email = sanitize_email(get_option('admin_email'));
+    $installed_at = absint(get_option('mmhd_wizard_completed_at'));
+    $effective    = $installed_at ? wp_date('F j, Y', $installed_at) : wp_date('F j, Y');
+
+    $policy = <<<'HTML'
+<h2>Privacy Policy</h2>
+<p><strong>Effective Date:</strong> {{EFFECTIVE_DATE}}<br />
+<strong>Website:</strong> {{SITE_URL}}</p>
+<p>This Privacy Policy explains how {{SITE_URL}} (“we,” “us,” or “our”) collects, uses, and protects your personal information when you contact us or use the live chat and support features on our website.</p>
+<h3>1. Information We Collect &amp; How We Use It</h3>
+<p><strong>Account &amp; Contact Information:</strong> When you enter your email address into our chat widget or support form, our website automatically creates a support user account for you. We use your email address and any name you provide to track your inquiry, preserve your conversation history, and send you ticket updates or replies via live chat and email.</p>
+<p><strong>Support Messages:</strong> We collect the messages, files, and details you share with our support team or automated assistant so we can troubleshoot issues and answer your questions.</p>
+<p><strong>Order &amp; Account Context:</strong> If you already have a customer account or order history on our site, our support team may view those details alongside your email address to resolve your request faster.</p>
+<p><strong>Session Cookies:</strong> We use essential browser cookies or local storage to keep your chat session active and connected to your inquiry as you browse our site.</p>
+<h3>2. How Your Data Is Stored &amp; Processed</h3>
+<p>Your support account and conversation history are stored directly on our website’s database. To help us respond faster, your messages may be routed to our support team through connected communication channels (such as email, Slack, Discord, or WhatsApp) or processed by automated AI tools solely to help draft support answers. We do not sell, rent, or trade your personal information to third parties.</p>
+<h3>3. Data Retention</h3>
+<p>We retain your support account and conversation history only for as long as needed to resolve your inquiry, provide ongoing customer support, and comply with legal or accounting obligations.</p>
+<h3>4. Your Rights Under GDPR (EEA &amp; UK Visitors)</h3>
+<p>If you visit our site from the European Economic Area or the United Kingdom, we process your information based on contractual necessity (to respond to your support inquiry) and legitimate interest (to maintain and improve our customer service). You have the right to request access to, correction of, deletion of, or restriction on the processing of your personal data, request a portable copy of your data, or file a complaint with your local data protection authority.</p>
+<h3>5. Your Rights Under CCPA/CPRA (California Residents)</h3>
+<p>If you are a California resident, you have the right to request details about the personal information we collect about you, request the deletion of your personal information, and opt out of the sale or sharing of your data (we do not sell or share your personal information for cross-context behavioral advertising). We will never discriminate against you for exercising your privacy rights.</p>
+<h3>6. Contact Us</h3>
+<p>If you have questions about this Privacy Policy or want to request access to or deletion of your support data, please contact us at:</p>
+<p><strong>Email:</strong> {{ADMIN_EMAIL}}<br />
+<strong>Website:</strong> {{SITE_URL}}</p>
+HTML;
+
+    return str_replace(
+        array('{{EFFECTIVE_DATE}}', '{{SITE_URL}}', '{{ADMIN_EMAIL}}'),
+        array(esc_html($effective), esc_url($site_url), esc_html($admin_email)),
+        $policy
+    );
+}
+
+/**
+ * Create the default privacy policy once, if the site does not already have
+ * a stored policy. An explicitly saved empty policy is left untouched so site
+ * owners can intentionally hide it until they are ready.
+ */
+function mmhd_maybe_seed_default_privacy_policy()
+{
+    if (get_option('mmhd_privacy_policy_seeded')) {
+        return;
+    }
+
+    if (get_option('mmhd_privacy_policy', null) === null) {
+        add_option('mmhd_privacy_policy', mmhd_get_default_privacy_policy());
+    }
+
+    update_option('mmhd_privacy_policy_seeded', 1);
+}
+add_action('init', 'mmhd_maybe_seed_default_privacy_policy', 5);
+
+/**
  * Build threading headers (In-Reply-To / References) for a ticket so every
  * email sent about it — ticket creation, admin replies, unseen-reply emails,
  * close notifications — stays in the same conversation thread as the original
@@ -565,11 +631,20 @@ function mmhd_enqueue_scripts()
             'mmhd-react-script',
             MMHD_PLUGIN_URL . 'public/build/index.js',
             array_merge(array('jquery'), $asset_file['dependencies']),
-            MMHD_VERSION,
+            $asset_file['version'],
             true
         );
 
         $deep_link_ticket_id = mmhd_get_requested_ticket_id_from_query();
+
+        // The policy view renders its own "Privacy Policy" heading. Strip a
+        // matching heading from the saved content so it is not shown twice.
+        $privacy_policy_html = wpautop(wp_kses_post(get_option('mmhd_privacy_policy', '')));
+        $privacy_policy_html = preg_replace(
+            '/^\s*<h([1-3])[^>]*>\s*Privacy\s+Policy\s*<\/h\1>\s*/i',
+            '',
+            $privacy_policy_html
+        );
 
         // Pass image URL (logo only for now)
         $image_urls = [
@@ -586,6 +661,7 @@ function mmhd_enqueue_scripts()
                 'chatHeading' => get_option('mmhd_chat_heading', 'Have Questions?'),
                 'welcomeMessage' => get_option('mmhd_welcome_message', 'Have any questions or need a quote? Leave us a message.'),
                 'ticketIntroMessage' => get_option('mmhd_ticket_intro_message', 'If you are interested in working with us, take a step towards discovering exciting opportunities by reaching out to us. We look forward to talking with you soon!'),
+                'privacyPolicy' => $privacy_policy_html,
                 'deepLinkTicketId' => $deep_link_ticket_id,
                 'currentUserAvatar' => is_user_logged_in() ? esc_url(mmhd_get_avatar_url(get_current_user_id(), 32)) : '',
                 // Bot configuration for avatar/title used in ticket/chat rendering
@@ -2548,7 +2624,7 @@ function mmhd_send_unseen_reply_email($comment_id)
     $reply_author_name = trim((string) $comment->comment_author);
 
     $ticket_title = get_the_title($ticket_id);
-    $subject = 'You have a new reply on your conversation:# ' . $ticket_id;
+    $subject = 'You have a new reply on your conversation: #' . $ticket_id;
 
     $ticket_link = mmhd_build_ticket_deeplink($ticket_id);
 

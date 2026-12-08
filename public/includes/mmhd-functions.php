@@ -34,7 +34,12 @@ function mmhd_send_ticket_update_email($ticket_id, $comment_content, $update_typ
     $customer = get_user_by('id', $ticket->post_author);
     if (!$customer) return;
     $ticket_title = get_the_title($ticket_id);
-    $ticket_link = get_permalink($ticket_id);
+    // Ticket permalinks are intentionally unavailable to the public; link to the
+    // authenticated customer dashboard ticket detail instead.
+    $ticket_link = add_query_arg(
+        array('mmhd_page' => 'my-tickets', 'tid' => $ticket_id),
+        mmhd_get_support_page_url()
+    );
 
     $to = $customer->user_email;
     $subject = sprintf('[Metamint Helpdesk] Ticket #%d Updated', $ticket_id);

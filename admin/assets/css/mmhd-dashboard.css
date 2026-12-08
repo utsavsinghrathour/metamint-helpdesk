@@ -994,6 +994,40 @@ CONVERSATION
   margin-top: 0 !important;
 }
 
+/* Rich-text privacy policy editor */
+.mmhd-privacy-note {
+  color: #dc2626;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.mmhd-privacy-editor .wp-editor-tools {
+  margin-bottom: 8px;
+}
+
+.mmhd-privacy-editor .wp-editor-container {
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  overflow: hidden;
+  background-color: #fff;
+}
+
+.mmhd-privacy-editor .mce-tinymce {
+  border: 0;
+  box-shadow: none;
+}
+
+.mmhd-privacy-editor .mce-panel {
+  border-color: var(--color-border);
+}
+
+.mmhd-privacy-editor textarea.wp-editor-area {
+  border: 0;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
 .mmhd-settings-nav-sec button.active {
   background-color: var(--color-light-bg);
 }

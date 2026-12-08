@@ -57,6 +57,29 @@ const ErrorMessage = ({ id, message }) =>
     </p>
   );
 
+// PrivacyPolicy Component
+const PrivacyPolicy = ({ content, onBack }) => (
+  <div className="login-container mmhd-privacy-policy-view mmhd-px-18">
+    <button type="button" className="mmhd-privacy-back" onClick={onBack}>
+      <FaChevronLeft />
+      <span>Back to login</span>
+    </button>
+    <h4 className="heading-4 mmhd-text-center">Privacy Policy</h4>
+    {content ? (
+      <div
+        className="mmhd-privacy-policy-content"
+        // Policy HTML is sanitized with wp_kses_post before it reaches the
+        // widget, so it is safe to render as rich text here.
+        dangerouslySetInnerHTML={{ __html: content }}
+      />
+    ) : (
+      <p className="mmhd-privacy-policy-empty">
+        Our privacy policy has not been published yet.
+      </p>
+    )}
+  </div>
+);
+
 // LoginForm Component
 const LoginForm = ({
   formData,
@@ -64,9 +87,13 @@ const LoginForm = ({
   isSubmitting,
   successMessage,
   showPasswordField,
+  hasAgreed,
+  agreementError,
   handleSubmit,
   handleChange,
+  handleAgreeChange,
   handleForgotPassword,
+  handleOpenPrivacy,
 }) => (
   <div className="login-container mmhd-px-18">
     <h4 className="heading-4 mmhd-text-center">Login</h4>
@@ -133,6 +160,42 @@ const LoginForm = ({
             </p>
           </div>
         )}
+        {!showPasswordField && (
+          <div className="mmhd-privacy-agree-wrap">
+            <label className="mmhd-privacy-agree">
+              <input
+                type="checkbox"
+                checked={hasAgreed}
+                onChange={(e) => handleAgreeChange(e.target.checked)}
+                aria-describedby={
+                  agreementError ? "privacy-agree-error" : undefined
+                }
+              />
+              <span>
+                I agree to the{" "}
+                <a
+                  href="#"
+                  className="mmhd-privacy-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleOpenPrivacy();
+                  }}
+                >
+                  Privacy Policy
+                </a>
+              </span>
+            </label>
+            {agreementError && (
+              <p
+                id="privacy-agree-error"
+                role="alert"
+                className="mmhd-privacy-error"
+              >
+                {agreementError}
+              </p>
+            )}
+          </div>
+        )}
         <button
           type="submit"
           className="mmhd-login-button mmhd-w-full mmhd-border-radius-md"
@@ -142,7 +205,7 @@ const LoginForm = ({
             ? "Just a moment..."
             : showPasswordField
             ? "Login"
-            : "Continue"}
+            : "Agree and continue"}
         </button>
       </form>
     </div>
@@ -162,11 +225,14 @@ const Login = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [showPasswordField, setShowPasswordField] = useState(false);
+  const [hasAgreed, setHasAgreed] = useState(true);
+  const [agreementError, setAgreementError] = useState("");
   const [defaultStaffId, setDefaultStaffId] = useState(null);
 
   const [currentForm, setCurrentForm] = useState("login");
 
   const image_urls = window.mmhdData?.imageUrls || {};
+  const privacyPolicy = window.mmhdData?.privacyPolicy || "";
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -435,11 +501,30 @@ const Login = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!showPasswordField && !hasAgreed) {
+      setAgreementError(
+        "Please agree to the Privacy Policy before continuing.",
+      );
+      return;
+    }
+
     if (showPasswordField) {
       await handleLogin();
     } else {
       await checkEmailExists(e);
     }
+  };
+
+  const handleAgreeChange = (checked) => {
+    setHasAgreed(checked);
+    if (checked) {
+      setAgreementError("");
+    }
+  };
+
+  const handleOpenPrivacy = () => {
+    setCurrentForm("privacy");
   };
 
   const handleChange = (e) => {
@@ -478,13 +563,20 @@ const Login = ({
           isSubmitting={isSubmitting}
           successMessage={successMessage}
           showPasswordField={showPasswordField}
+          hasAgreed={hasAgreed}
+          agreementError={agreementError}
           handleSubmit={handleSubmit}
           handleChange={handleChange}
+          handleAgreeChange={handleAgreeChange}
           handleForgotPassword={handleForgotPassword}
+          handleOpenPrivacy={handleOpenPrivacy}
         />
       )}
       {currentForm === "forgot" && (
         <ForgotPassword onSent={handleBackToLogin} email={formData.email} />
+      )}
+      {currentForm === "privacy" && (
+        <PrivacyPolicy content={privacyPolicy} onBack={handleBackToLogin} />
       )}
 
       {currentForm === "change" && (
