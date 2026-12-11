@@ -1793,3 +1793,162 @@
     width: 355px;
   }
 }
+
+/* ==========================================================================
+   Emoji picker isolation
+   --------------------------------------------------------------------------
+   emoji-picker-react injects its own styles at runtime, but Elementor kit
+   rules such as `.elementor-kit-7 button` (0,1,1) and
+   `.elementor-kit-7 input:not([type="button"]):not([type="submit"])` (0,3,1)
+   have higher specificity than the picker's generated classes. As a result
+   emoji buttons become blue pills, category icons disappear, skin-tone
+   swatches are stretched, and the search field loses its styling.
+
+   Keep these rules scoped to the picker and only reset the properties the
+   theme/Elementor rule sets. In particular, do NOT use `background: none` on
+   `.epr-btn`: the category-navigation and clear-search icons are background
+   images supplied by the picker.
+   ========================================================================== */
+#mmhd-plugin .emoji-picker-wrap .epr-btn {
+  border: 0 !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font-family: inherit !important;
+  font-weight: inherit !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-emoji {
+  background-color: transparent !important;
+  border-radius: 8px !important;
+  padding: var(--epr-emoji-padding) !important;
+  width: var(--epr-emoji-fullsize) !important;
+  height: var(--epr-emoji-fullsize) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: var(--epr-emoji-fullsize) !important;
+  max-height: var(--epr-emoji-fullsize) !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-emoji:hover {
+  background-color: var(--epr-emoji-hover-color) !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-emoji:focus {
+  background-color: var(--epr-focus-bg-color) !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-cat-btn {
+  background-color: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  width: var(--epr-category-navigation-button-size) !important;
+  height: var(--epr-category-navigation-button-size) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-btn-clear-search {
+  background-color: transparent !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-btn-clear-search:hover,
+#mmhd-plugin .emoji-picker-wrap .epr-btn-clear-search:focus {
+  background-color: var(--epr-hover-bg-color) !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-tone {
+  border: 1px solid var(--epr-skin-tone-outer-border-color) !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 0 0 1px var(--epr-skin-tone-inner-border-color) !important;
+  padding: 0 !important;
+  width: var(--epr-skin-tone-size) !important;
+  height: var(--epr-skin-tone-size) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-tone:hover,
+#mmhd-plugin .emoji-picker-wrap .epr-tone:focus {
+  box-shadow: 0 0 0 3px var(--epr-active-skin-hover-color), inset 0 0 0 1px var(--epr-skin-tone-inner-border-color) !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-emoji-category-label {
+  font-family: inherit !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: normal !important;
+  line-height: normal !important;
+  text-transform: capitalize !important;
+  background-color: var(--epr-category-label-bg-color) !important;
+  color: var(--epr-category-label-text-color) !important;
+  height: var(--epr-category-label-height) !important;
+  margin: 0 !important;
+  padding: var(--epr-category-label-padding) !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-emoji-list {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-emoji-category {
+  list-style: none !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-search-container input {
+  background-color: var(--epr-search-input-bg-color) !important;
+  border: 1px solid var(--epr-search-input-bg-color) !important;
+  border-radius: var(--epr-search-input-border-radius) !important;
+  color: var(--epr-search-input-text-color) !important;
+  font-family: inherit !important;
+  font-weight: 400 !important;
+  height: var(--epr-search-input-height) !important;
+  line-height: normal !important;
+  padding: var(--epr-search-input-padding) !important;
+  box-shadow: none !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-search-container input:focus {
+  background-color: var(--epr-search-input-bg-color-active) !important;
+  border-color: var(--epr-search-border-color) !important;
+}
+
+#mmhd-plugin .emoji-picker-wrap .epr-search-container input::placeholder {
+  color: var(--epr-search-input-placeholder-color) !important;
+  opacity: 1 !important;
+}
+
+/* ==========================================================================
+   Elementor kit isolation for widget chrome
+   --------------------------------------------------------------------------
+   Elementor's kit stylesheet loads after the widget CSS and applies to every
+   button/heading on the page. Two consequences inside the widget:
+
+   - `.elementor-kit-7 button` sets `color` to white. Icon-only buttons with
+     transparent backgrounds inherit that colour, so stroke-based icons such
+     as the paperclip (`.mmhd-paperclip`) vanish on the white composer.
+   - `.elementor-kit-7 h6` (same specificity as `.mmhd-footer-text h6`, but
+     later in the cascade) turns the "Powered by" credit into 17px/600
+     uppercase Roboto instead of the intended 10px/400 sentence case.
+   ========================================================================== */
+#mmhd-plugin .mmhd-paperclip {
+  stroke: var(--icon-dark) !important;
+}
+
+#mmhd-plugin .mmhd-footer-text h6 {
+  font-family: var(--font-family) !important;
+  font-size: 10px !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
