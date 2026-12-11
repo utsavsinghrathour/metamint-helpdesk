@@ -531,7 +531,7 @@
 
 /* Credential / create-ticket / profile containers */
 .mmhd-page-create-ticket .mmhd-container,
-.mmhd-page-profile .mmhd-dashboard-content>form,
+.mmhd-page-profile .mmhd-dashboard-content > form,
 #credential-form {
   background: var(--mmhd-color-white);
   border: 1px solid var(--mmhd-brand-color-light);
@@ -738,7 +738,7 @@
 }
 
 .mmhd-frontend-dashboard.mmhd-page-profile img.avatar,
-.mmhd-frontend-dashboard.mmhd-page-profile form>img {
+.mmhd-frontend-dashboard.mmhd-page-profile form > img {
   border: 3px solid var(--mmhd-color-white);
   border-radius: 999px;
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
@@ -1105,7 +1105,7 @@
   border-radius: 999px;
 }
 
-.mmhd-ticket-comments .comment-list>li {
+.mmhd-ticket-comments .comment-list > li {
   background: transparent;
   border: 0;
   list-style: none;
@@ -1191,34 +1191,40 @@
 }
 
 /* Sent (current user) bubble */
-.mmhd-ticket-comments .comment-list>li.mmhd-comment-sent .comment-body {
+.mmhd-ticket-comments .comment-list > li.mmhd-comment-sent .comment-body {
   flex-direction: row-reverse;
   justify-content: flex-start;
   margin: 5px;
 }
 
-.mmhd-ticket-comments .comment-list>li.mmhd-comment-sent .mmhd-comment-bubble {
+.mmhd-ticket-comments
+  .comment-list
+  > li.mmhd-comment-sent
+  .mmhd-comment-bubble {
   background: var(--mmhd-brand-color-light);
   border-color: var(--mmhd-border-color);
   color: var(--mmhd-color-black);
 }
 
-.mmhd-ticket-comments .comment-list>li.mmhd-comment-sent .comment-metadata {
+.mmhd-ticket-comments .comment-list > li.mmhd-comment-sent .comment-metadata {
   color: var(--mmhd-color-black);
   text-align: right;
 }
 
-.mmhd-ticket-comments .comment-list>li.mmhd-comment-sent .comment-meta {
+.mmhd-ticket-comments .comment-list > li.mmhd-comment-sent .comment-meta {
   color: var(--mmhd-color-black);
   text-align: right;
 }
 
 /* Same-sender grouping */
-.mmhd-ticket-comments .comment-list>li.mmhd-comment-same-sender {
+.mmhd-ticket-comments .comment-list > li.mmhd-comment-same-sender {
   margin-top: -6px;
 }
 
-.mmhd-ticket-comments .comment-list>li.mmhd-comment-same-sender .comment-author {
+.mmhd-ticket-comments
+  .comment-list
+  > li.mmhd-comment-same-sender
+  .comment-author {
   visibility: hidden;
 }
 
@@ -1258,9 +1264,11 @@
 }
 
 .mmhd-ticket-meta-priority {
-  background: color-mix(in srgb,
-      var(--mmhd-priority-color, #f4c84b) 24%,
-      #fff 76%);
+  background: color-mix(
+    in srgb,
+    var(--mmhd-priority-color, #f4c84b) 24%,
+    #fff 76%
+  );
 }
 
 .mce-container.mce-panel.mce-floatpanel {
@@ -1291,7 +1299,9 @@
   color: var(--mmhd-brand-color);
 }
 
-.mce-container.mce-panel.mce-floatpanel.mce-window .mce-btn.mce-primary:hover button {
+.mce-container.mce-panel.mce-floatpanel.mce-window
+  .mce-btn.mce-primary:hover
+  button {
   color: var(--mmhd-brand-color);
 }
 
@@ -1579,7 +1589,8 @@
   padding-bottom: 60px;
 }
 
-.mmhd-body-content-wrapper-home:has(#mmhd-bot-panel) .mmhd-single-message-faq-field {
+.mmhd-body-content-wrapper-home:has(#mmhd-bot-panel)
+  .mmhd-single-message-faq-field {
   margin-bottom: 95px;
 }
 
@@ -1591,7 +1602,8 @@
   flex-direction: column;
 }
 
-.mmhd-body-content-wrapper-home:has(.single-question-box-field) #mmhd-bot-panel {
+.mmhd-body-content-wrapper-home:has(.single-question-box-field)
+  #mmhd-bot-panel {
   flex: 0 0 auto;
   min-height: 0;
   height: auto;
@@ -1659,9 +1671,9 @@
 .mmhd-header button,
 .mmhd-header button:hover,
 .mmhd-header button:focus {
-  background: none;
-  padding: 0;
-  border: none;
+  background: none !important;
+  padding: 0 !important;
+  border: none !important;
 }
 
 /* ----------------------------------------------------------
@@ -1877,7 +1889,9 @@
 
 #mmhd-plugin .emoji-picker-wrap .epr-tone:hover,
 #mmhd-plugin .emoji-picker-wrap .epr-tone:focus {
-  box-shadow: 0 0 0 3px var(--epr-active-skin-hover-color), inset 0 0 0 1px var(--epr-skin-tone-inner-border-color) !important;
+  box-shadow:
+    0 0 0 3px var(--epr-active-skin-hover-color),
+    inset 0 0 0 1px var(--epr-skin-tone-inner-border-color) !important;
 }
 
 #mmhd-plugin .emoji-picker-wrap .epr-emoji-category-label {
