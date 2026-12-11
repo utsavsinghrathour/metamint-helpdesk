@@ -994,9 +994,74 @@ export default function MetamintHelpdeskBotChatWidgetMain({
    * Redeems the staged intent for the validated lines plus a Store API nonce,
    * then adds each line from the browser.
    */
+  /**
+   * Add a single staged cart line from the browser.
+   *
+   * The Store API route is preferred, but it is posted as
+   * application/x-www-form-urlencoded so third-party validation plugins that
+   * read $_POST (e.g. LearnDash Group Registration's wdm_ld_group_active)
+   * can see the same fields a normal product form submits. JSON bodies do not
+   * populate $_POST, which is why those plugins reject the request.
+   *
+   * Falls back to WooCommerce's classic /?wc-ajax=add_to_cart endpoint when
+   * the Store API path still fails.
+   *
+   * Returns { ok: true } on success, or { ok: false, message } on failure.
+   */
+  const addLineToCart = async (line, nonce) => {
+    const params = {
+      id: String(line.id),
+      quantity: String(line.quantity || 1),
+      wdm_ld_group_active: "",
+    };
+    if (line.variation_id) {
+      params.variation_id = String(line.variation_id);
+    }
+
+    // 1. Store API, form-encoded (proven working on this site).
+    let resp = await fetch("/wp-json/wc/store/v1/cart/add-item", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+        Nonce: nonce || "",
+      },
+      body: new URLSearchParams(params).toString(),
+    });
+
+    if (resp.ok) {
+      return { ok: true };
+    }
+
+    // 2. Classic fallback: the same form a product page submits.
+    const classicBody = new URLSearchParams({
+      "add-to-cart": String(line.id),
+      product_id: String(line.id),
+      quantity: String(line.quantity || 1),
+      wdm_ld_group_active: "",
+    });
+    if (line.variation_id) {
+      classicBody.set("variation_id", String(line.variation_id));
+    }
+
+    const classicResp = await fetch("/?wc-ajax=add_to_cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+      body: classicBody.toString(),
+    });
+
+    const classicData = await classicResp.json().catch(() => ({}));
+    if (classicResp.ok && !classicData.error) {
+      return { ok: true };
+    }
+
+    return {
+      ok: false,
+      message: classicData.message || "Sorry, I couldn't add that item to your cart.",
+    };
+  };
+
   const addToCart = async (pendingId, msgIndex = null) => {
     if (!pendingId) return;
-    markActionUsed(pendingId, msgIndex);
     setIsStreaming(true);
     setLoadingText("...");
 
@@ -1017,18 +1082,13 @@ export default function MetamintHelpdeskBotChatWidgetMain({
       const added = [];
 
       for (const line of lines) {
-        const addResp = await fetch("/wp-json/wc/store/v1/cart/add-item", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Nonce: data.nonce || "" },
-          body: JSON.stringify({ id: line.id, quantity: line.quantity || 1 }),
-        });
+        const result = await addLineToCart(line, data.nonce || "");
 
-        if (!addResp.ok) {
-          const err = await addResp.json().catch(() => ({}));
+        if (!result.ok) {
           pushAssistant(
             added.length
-              ? `Added ${added.map((l) => `${l.quantity} × ${l.name}`).join(", ")}, but couldn't add ${line.name}: ${err.message || "please try again."}`
-              : `Sorry, I couldn't add ${line.name} to your cart: ${err.message || "please try again."}`
+              ? `Added ${added.map((l) => `${l.quantity} × ${l.name}`).join(", ")}, but couldn't add ${line.name}: ${result.message}`
+              : `Sorry, I couldn't add ${line.name} to your cart: ${result.message}`
           );
           return;
         }
@@ -1051,6 +1111,10 @@ export default function MetamintHelpdeskBotChatWidgetMain({
       // The confirmation above already rendered View cart / Checkout, so show
       // the refreshed cart summary without repeating the same buttons.
       await viewCart(false);
+
+      // Only mark the action used once every line has been added, so a failed
+      // add does not leave the button grey/checked.
+      markActionUsed(pendingId, msgIndex);
     } catch (e) {
       pushAssistant("Sorry, I couldn't add that to your cart.");
     } finally {
