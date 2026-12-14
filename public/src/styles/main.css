@@ -620,6 +620,30 @@ button.no-bg,
   max-width: none;
 }
 
+/*
+ * The Elementor kit applies its global button padding (10px 20px) to this
+ * button. At 50px wide that leaves a 10px content box, and the theme image
+ * rule's max-width:100% then shrinks the logo to 10px on product pages.
+ * Pin the launcher geometry under the plugin root so kit styles cannot win.
+ */
+#mmhd-plugin .mmhd-toggle-btn {
+  width: 50px !important;
+  height: 50px !important;
+  max-width: 50px !important;
+  max-height: 50px !important;
+  padding: 10px !important;
+  border-radius: 50% !important;
+  box-sizing: border-box;
+}
+
+#mmhd-plugin .mmhd-toggle-btn img {
+  width: 30px !important;
+  height: 30px !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain;
+}
+
 .mmhd-popup-top-icon-container img {
   width: 100px;
   height: auto;

@@ -296,10 +296,21 @@ const CART_VIEW_RE = /\b(?:what(?:['\u2019]?s| is)? in (?:my|the) (?:cart|basket
  * When the visitor asks for a person, the assistant reply gets a real
  * "Talk to human" action, rendered exactly like the add-to-cart action.
  *
+ * Keep this narrow: words such as "people", "help", "support", "assist" and
+ * "person" appear in ordinary purchase questions ("20 people", "help me buy
+ * this") and must not hand the conversation to a human.
+ *
  * Covers the common ways people phrase a handoff; the assistant-reply check
  * below catches paraphrases where the bot itself offers human/support help.
  */
-const TALK_TO_HUMAN_RE = /\b(?:human|person|people|agent|representative|rep|operator|staff|team member|manager|supervisor|escalat(?:e|ion)|customer (?:service|support|care)|tech(?:nical)? support|support (?:team|agent|staff|desk)|live (?:chat|support|agent|person|help)|real (?:person|human)|actual (?:person|human)|speak (?:to|with) (?:someone|somebody|a person|a human|your team|support)|talk (?:to|with) (?:someone|somebody|a person|a human|your team|support)|chat (?:to|with) (?:someone|somebody|a person|a human|your team|support)|connect me|transfer me|assistance|assist|complaint|complain|support|help)\b/i;
+const TALK_TO_HUMAN_RE = /\b(?:human|agent|representative|operator|team member|customer (?:service|support|care)|tech(?:nical)? support|support (?:team|agent|staff|desk)|live (?:chat|support|agent|person|help)|real (?:person|human)|actual (?:person|human)|speak (?:to|with) (?:someone|somebody|a person|a human|your team|support|a manager|a supervisor|a representative|an agent)|talk (?:to|with) (?:someone|somebody|a person|a human|your team|support|a manager|a supervisor|a representative|an agent)|chat (?:to|with) (?:someone|somebody|a person|a human|your team|support|a manager|a supervisor|a representative|an agent)|connect me|transfer me|escalat(?:e|ion)|complaint|complain)\b/i;
+
+/**
+ * Fallback for when the bot offers to add something to the cart but did not
+ * stage the intent, so no add-to-cart button exists. Offer a button that sends
+ * the confirmation back as a prompt; the assistant then calls add_to_cart.
+ */
+const ADD_TO_CART_OFFER_RE = /\b(?:would you like me to|shall i|should i|do you want me to|want me to|can i|may i)\b[^.!?\n]{0,100}\b(?:add|put|place)\b[^.!?\n]{0,80}\b(?:cart|basket)\b/i;
 
 /**
  * Fallback for phrasings the visitor regex misses: if the bot's own answer
@@ -350,6 +361,7 @@ function AssistantMessage({
   msg,
   msgIndex,
   setInput,
+  sendMessage,
   setMessages,
   markActionUsed,
   addToCart,
@@ -441,7 +453,13 @@ function AssistantMessage({
                     triggerTalkToHuman();
                     return;
                   }
-                  if (a.prompt) setInput(a.prompt);
+                  if (a.prompt) {
+                    setInput(a.prompt);
+                    if (a.autoSend) {
+                      sendMessage(a.prompt);
+                      return;
+                    }
+                  }
                   if (a.url) window.location.href = a.url;
                 }}
               >
@@ -474,6 +492,7 @@ AssistantMessage.propTypes = {
   }).isRequired,
   msgIndex: PropTypes.number,
   setInput: PropTypes.func.isRequired,
+  sendMessage: PropTypes.func,
   setMessages: PropTypes.func.isRequired,
   markActionUsed: PropTypes.func.isRequired,
   addToCart: PropTypes.func.isRequired,
@@ -1276,11 +1295,37 @@ export default function MetamintHelpdeskBotChatWidgetMain({
             const offerHuman =
               talkToHuman &&
               (wantsHuman || HUMAN_OFFER_RE.test(finalText));
-            const ui =
+
+            // The bot sometimes asks "Would you like me to add this to your
+            // cart?" without calling add_to_cart, which leaves the customer
+            // with no way to act. Offer a button that sends the confirmation
+            // back as a prompt so the assistant stages the intent.
+            const hasAddAction = parsedActions.some(
+              (a) => a && a.action === "add-to-cart"
+            );
+            const offerAdd =
+              !hasAddAction &&
+              ADD_TO_CART_OFFER_RE.test(finalText);
+
+            const extraActions = [];
+            if (offerAdd) {
+              extraActions.push({
+                action: "prompt",
+                label: "Add to cart",
+                prompt: "Yes, add it to my cart.",
+                autoSend: true,
+              });
+            }
+            if (
               offerHuman &&
               !parsedActions.some((a) => a && a.action === "talk-to-human")
-                ? { ...parsedUi, actions: [...parsedActions, humanAction] }
-                : parsedUi;
+            ) {
+              extraActions.push(humanAction);
+            }
+
+            const ui = extraActions.length
+              ? { ...parsedUi, actions: [...parsedActions, ...extraActions] }
+              : parsedUi;
 
             setMessages((m) => [
               ...m,
@@ -1443,6 +1488,7 @@ export default function MetamintHelpdeskBotChatWidgetMain({
                         msg={m}
                         msgIndex={i}
                         setInput={setInput}
+                        sendMessage={sendMessageStream}
                         setMessages={setMessages}
                         markActionUsed={markActionUsed}
                         addToCart={addToCart}
