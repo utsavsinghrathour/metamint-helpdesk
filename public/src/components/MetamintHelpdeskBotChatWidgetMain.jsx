@@ -1439,6 +1439,7 @@ export default function MetamintHelpdeskBotChatWidgetMain({
                     } ${m.role === "user" ? "mmhd-msg-user" : "mmhd-msg-assistant"}`}
                   style={{
                     maxWidth: "70%",
+                    minWidth: 0,
                     marginBottom: isSameSender ? "4px" : "12px",
                     marginTop: i === 0 || !isSameSender ? "12px" : "4px",
                   }}
@@ -1481,6 +1482,9 @@ export default function MetamintHelpdeskBotChatWidgetMain({
                       padding: "8px 12px",
                       width: "100%",
                       maxWidth: "100%",
+                      minWidth: 0,
+                      overflowWrap: "anywhere",
+                      wordBreak: "break-word",
                     }}
                   >
                     {m.role === "assistant" ? (
@@ -1500,7 +1504,7 @@ export default function MetamintHelpdeskBotChatWidgetMain({
                         talkToHuman={talkToHuman}
                       />
                     ) : (
-                      <span
+                      <div
                         className="mmhd-body-text single-message"
                         dangerouslySetInnerHTML={{
                           __html: normalizeMessageText(m.text),

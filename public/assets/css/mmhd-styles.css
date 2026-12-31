@@ -53,7 +53,44 @@
 }
 
 .single-message {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.single-message * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.single-message table {
+  width: 100% !important;
+  max-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.single-message td,
+.single-message th {
+  padding: 2px 4px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.single-message img,
+.single-message video {
+  max-width: 100%;
+  height: auto;
+}
+
+.single-message pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* ----------------------------------------------------------

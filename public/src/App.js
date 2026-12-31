@@ -44,9 +44,15 @@ const AppContent = ({ imageUrls = { logo: "" } }) => {
 
   const handleFocusedTextArea = (focus) => setFocusedTextArea(focus);
 
-  const hasNotificationOff = chatEnabled && ticketsContext?.some(
-    (ticket) => ticket.notifications === "no",
-  );
+  // The floating launcher icon's notification dot only reflects active
+  // (open / in-progress) conversations, not closed or archived tickets.
+  const hasNotificationOff =
+    chatEnabled &&
+    ticketsContext?.some((ticket) => {
+      const status = String(ticket?.status || "").toLowerCase();
+      const isActiveStatus = status === "open" || status === "in-progress";
+      return isActiveStatus && ticket?.notifications === "no";
+    });
 
   const isMetamintHelpdeskPopupIntent = () => {
     const params = new URLSearchParams(window.location.search);

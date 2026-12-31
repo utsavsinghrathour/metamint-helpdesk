@@ -4,6 +4,7 @@ import { FaRegFaceSmileBeam } from "react-icons/fa6";
 import { PiPaperPlaneRightFill } from "react-icons/pi";
 import { FiPaperclip } from "react-icons/fi";
 import { IoClose } from "react-icons/io5";
+import DOMPurify from "dompurify";
 import EmojiPicker, { EmojiStyle } from "emoji-picker-react";
 import defaultLogo from "../images/mmhd-logo.png";
 import "../styles/MessageTabs.css";
@@ -23,14 +24,19 @@ const escapeHtml = (unsafe) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 
-// Normalize message text: if it already contains HTML tags, return as-is;
-// otherwise escape and convert newlines to <br /> so they render correctly.
+// Normalize message text: if it already contains HTML tags (formatted email
+// replies, markdown-rendered comments), sanitize and keep the markup so it
+// renders properly; otherwise escape and convert newlines to <br />.
 const normalizeMessageText = (text) => {
   if (!text && text !== 0) return "";
   const str = String(text);
   // crude check for HTML tags
   const hasHtml = /<[^>]+>/.test(str);
-  if (hasHtml) return str;
+  if (hasHtml) {
+    return DOMPurify.sanitize(str, {
+      ADD_ATTR: ["target", "rel"],
+    });
+  }
   return escapeHtml(str).replace(/\r\n|\r|\n/g, "<br />");
 };
 
@@ -1177,6 +1183,7 @@ const SingleTicket = ({
                       }`}
                     style={{
                       maxWidth: "80%",
+                      minWidth: 0,
                       marginBottom,
                       marginTop: index === 0 || !isSameSender ? "12px" : "4px",
                     }}
@@ -1251,11 +1258,13 @@ const SingleTicket = ({
                         padding: "8px 12px",
                         // width: "80%",
                         maxWidth: "100%",
-                        minWidth: "auto",
+                        minWidth: 0,
+                        overflowWrap: "anywhere",
+                        wordBreak: "break-word",
                       }}
                     >
                       {msg.isSending || msg.isPending ? (
-                        <span
+                        <div
                           className="mmhd-body-text single-message"
                           style={{ opacity: msg.isPending ? 0.7 : 1 }}
                           dangerouslySetInnerHTML={{
@@ -1265,7 +1274,7 @@ const SingleTicket = ({
                       ) : (
                         <>
                           {msg.text && (
-                            <span
+                            <div
                               className={[
                                 "mmhd-body-text",
                                 "single-message",

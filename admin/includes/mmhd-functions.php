@@ -3768,6 +3768,13 @@ function mmhd_markdown_to_html( $text ) {
 
     $text = str_replace( array( "\r\n", "\r" ), "\n", $text );
 
+    // Contact-form / email bodies often store HTML tags as escaped entities
+    // (for example &lt;a href=&quot;...&quot;&gt;). Decode them once before
+    // parsing so the markup renders as real content instead of literal tags.
+    // Code spans and fences are escaped again during rendering, and the final
+    // output still passes through wp_kses_post() below.
+    $text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+
     // Fenced code is lifted out first so its body is never read as markdown.
     $fences = array();
     $text   = preg_replace_callback(
