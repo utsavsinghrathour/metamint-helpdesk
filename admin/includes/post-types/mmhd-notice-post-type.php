@@ -8,17 +8,17 @@ if (! defined('ABSPATH')) {
 function mmhd_register_notice_post_type()
 {
     $labels = array(
-        'name'               => 'Notices',
-        'singular_name'      => 'Notice',
+        'name'               => 'Initiations',
+        'singular_name'      => 'Initiation',
         'add_new'            => 'Add New',
-        'add_new_item'       => 'Add New Notice',
-        'edit_item'          => 'Edit Notice',
-        'new_item'           => 'New Notice',
-        'view_item'          => 'View Notice',
-        'search_items'       => 'Search Notices',
-        'not_found'          => 'No notices found',
-        'not_found_in_trash' => 'No notices found in Trash',
-        'menu_name'          => 'Notices',
+        'add_new_item'       => 'Add New Initiation',
+        'edit_item'          => 'Edit Initiation',
+        'new_item'           => 'New Initiation',
+        'view_item'          => 'View Initiation',
+        'search_items'       => 'Search Initiations',
+        'not_found'          => 'No initiations found',
+        'not_found_in_trash' => 'No initiations found in Trash',
+        'menu_name'          => 'Initiations',
     );
 
     $args = array(
@@ -51,12 +51,12 @@ function mmhd_register_notice_post_type()
 
 add_action('init', 'mmhd_register_notice_post_type');
 
-// Add meta boxes for 'Active?' and 'Feature?' checkboxes
+// Add meta boxes for 'Initiations' and 'Show throughout the site?' checkboxes
 function mmhd_add_notice_meta_boxes()
 {
     add_meta_box(
         'notice_active',
-        'Active?',
+        'Initiations',
         'mmhd_notice_active_callback',
         'mmhd_notice',
         'side',
@@ -64,7 +64,7 @@ function mmhd_add_notice_meta_boxes()
     );
     add_meta_box(
         'notice_feature',
-        'Feature?',
+        'Show throughout the site?',
         'mmhd_notice_feature_callback',
         'mmhd_notice',
         'side',
@@ -73,20 +73,21 @@ function mmhd_add_notice_meta_boxes()
 }
 add_action('add_meta_boxes', 'mmhd_add_notice_meta_boxes');
 
-// Callback function for 'Active?' meta box
+// Callback function for 'Initiations' meta box
 function mmhd_notice_active_callback($post)
 {
     wp_nonce_field('save_notice_active', 'notice_active_nonce');
     $value = get_post_meta($post->ID, '_mmhd_notice_active', true);
-    echo '<label><input type="checkbox" name="_mmhd_notice_active" value="true" ' . checked($value, 'true', false) . ' /> Active?</label>';
+    echo '<label><input type="checkbox" name="_mmhd_notice_active" value="true" ' . checked($value, 'true', false) . ' /> Only active initiations show up on frontend.</label>';
 }
 
-// Callback function for 'Feature?' meta box
+// Callback function for 'Show throughout the site?' meta box
 function mmhd_notice_feature_callback($post)
 {
     wp_nonce_field('save_notice_feature', 'notice_feature_nonce');
     $value = get_post_meta($post->ID, '_mmhd_notice_feature', true);
-    echo '<label><input type="checkbox" name="_mmhd_notice_feature" value="true" ' . checked($value, 'true', false) . ' /> Feature?</label>';
+    echo '<label><input type="checkbox" name="_mmhd_notice_feature" value="true" ' . checked($value, 'true', false) . ' /> Show throughout the site?</label>';
+    echo '<p class="description" style="margin-top:8px;">If you want to show it on specific page/product, you can do so from that page/product.</p>';
 }
 
 // Add meta box for 'Action' (Open notice / Start a conversation)

@@ -105,20 +105,20 @@ function mmhd_add_admin_menu()
         'edit-tags.php?taxonomy=mmhd_faq_category&post_type=mmhd_faq'
     );
 
-    // Notices list
+    // Initiations list
     add_submenu_page(
         'mmhd-dashboard',
-        'All Notices',
-        'All Notices',
+        'All Initiations',
+        'All Initiations',
         'edit_posts',
         'edit.php?post_type=mmhd_notice'
     );
 
-    // Add Notice
+    // Add Initiation
     add_submenu_page(
         'mmhd-dashboard',
-        'Add New Notice',
-        'Add New Notice',
+        'Add New Initiation',
+        'Add New Initiation',
         'edit_posts',
         'post-new.php?post_type=mmhd_notice'
     );
