@@ -4,7 +4,7 @@
  * Plugin Name: Metamint Helpdesk
  * Plugin URI: https://metamintapps.com/
  * Description: A simple and lightweight live chat, AI Bot and customer support solution for WordPress websites.
- * Version: 2.1.1
+ * Version: 2.3.3
  * Requires at least: 6.6
  * Requires PHP: 7.4
  * Author: Metamint Apps
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define constants
-define('MMHD_VERSION', '2.1.1');
+define('MMHD_VERSION', '2.3.3');
 define('MMHD_PLUGIN_PATH', plugin_dir_path(__FILE__));
 define('MMHD_PLUGIN_URL', plugin_dir_url(__FILE__));
 
