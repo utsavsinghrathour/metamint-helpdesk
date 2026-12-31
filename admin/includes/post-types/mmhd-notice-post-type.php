@@ -51,12 +51,12 @@ function mmhd_register_notice_post_type()
 
 add_action('init', 'mmhd_register_notice_post_type');
 
-// Add meta boxes for 'Initiations' and 'Show throughout the site?' checkboxes
+// Add meta boxes for 'Active' and 'Show throughout the site?' checkboxes
 function mmhd_add_notice_meta_boxes()
 {
     add_meta_box(
         'notice_active',
-        'Initiations',
+        'Active',
         'mmhd_notice_active_callback',
         'mmhd_notice',
         'side',
@@ -73,7 +73,7 @@ function mmhd_add_notice_meta_boxes()
 }
 add_action('add_meta_boxes', 'mmhd_add_notice_meta_boxes');
 
-// Callback function for 'Initiations' meta box
+// Callback function for 'Active' meta box
 function mmhd_notice_active_callback($post)
 {
     wp_nonce_field('save_notice_active', 'notice_active_nonce');
