@@ -67,6 +67,18 @@
 	max-width: 100%;
 }
 
+#mmhd-bot-panel .chat-message {
+	min-width: 0;
+	max-width: 100%;
+}
+
+#mmhd-bot-panel .message-content {
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
 #mmhd-bot-panel .mmhd-countdown {
 	margin-left: 6px;
 	font-size: 12px;

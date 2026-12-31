@@ -67,6 +67,10 @@
 .mmhd-plugin .chat-message .message-content {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .mmhd-plugin .chat-message.sent .message-content {
@@ -81,8 +85,51 @@
   color: #fff !important;
 }
 
+/* Keep formatted message HTML (emails, tables, links, long tokens) inside
+   the bubble instead of letting it force a horizontal overflow. */
+.mmhd-plugin .chat-message .single-message {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.mmhd-plugin .chat-message .single-message * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.mmhd-plugin .chat-message .single-message table {
+  width: 100% !important;
+  max-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.mmhd-plugin .chat-message .single-message td,
+.mmhd-plugin .chat-message .single-message th {
+  padding: 2px 4px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.mmhd-plugin .chat-message .single-message img,
+.mmhd-plugin .chat-message .single-message video {
+  max-width: 100%;
+  height: auto;
+}
+
+.mmhd-plugin .chat-message .single-message pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .mmhd-plugin .chat-container {
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   /* max-height: 300px; */
 }
 
